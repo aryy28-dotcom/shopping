@@ -20,7 +20,9 @@ h1{font-size:22px;margin:6px 0 12px}
 .stepper{display:flex;align-items:center;gap:2px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);padding:2px}
 .stepper button{background:var(--acs);color:var(--ac);width:34px;height:38px;padding:0;border-radius:9px;font-size:19px;line-height:1}
 .add button[type=submit]{padding:0 22px;font-weight:700;border-radius:12px}
-input[type=text]{flex:1;font:inherit;padding:13px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);min-width:0}
+input[type=text]{flex:1;font:inherit;font-size:20px;font-weight:600;padding:14px;border:2px solid var(--ac);border-radius:12px;background:var(--card);color:var(--tx);min-width:0}
+input[type=text]::placeholder{color:var(--mut);opacity:1;font-weight:500}
+input[type=text]:focus{outline:3px solid var(--acs)}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;background:var(--ac);color:#fff;padding:0 16px}
 button.ghost{background:var(--acs);color:var(--ac);padding:10px 14px}
 .cat{background:var(--card);border:1px solid var(--bd);border-radius:14px;margin:10px 0;overflow:hidden}
@@ -48,7 +50,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 .qtyctl b{min-width:26px;text-align:center;font-size:15px}
 .who{color:var(--mut);font-size:14px;margin:2px 0 8px}
 .who button{background:none;color:var(--ac);padding:2px 4px;font-size:14px}
-#photobtn,#gallerybtn{background:var(--acs);color:var(--ac);padding:0 12px;font-size:20px;border-radius:12px}
+#photobtn,#gallerybtn{background:var(--acs);color:var(--ac);padding:0 13px;font-size:20px;border-radius:12px;min-height:44px}
 #preview{display:none;align-items:center;gap:10px;margin-top:8px}
 #preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)}
 #preview span{color:var(--mut);font-size:14px;flex:1}
@@ -65,11 +67,11 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 <h1>🛒 רשימת קניות</h1>
 <div class="who" id="who"></div>
 <form class="add" id="f">
-<div class="row"><button type="button" id="photobtn" title="צלם מוצר" aria-label="צלם מוצר">📷</button><button type="button" id="gallerybtn" title="בחר תמונה מהגלריה" aria-label="בחר תמונה מהגלריה">🖼️</button><input type="text" id="t" placeholder="מה חסר בבית?" autocomplete="off" list="known"><datalist id="known"></datalist><button type="submit">הוסף ＋</button></div>
+<div class="row"><input type="text" id="t" placeholder="מה חסר בבית?" autocomplete="off" list="known"><datalist id="known"></datalist><button type="submit">הוסף ＋</button></div>
 <input type="file" id="photo" accept="image/*" capture="environment" hidden>
 <input type="file" id="gallery" accept="image/*" hidden>
 <div id="preview"><img id="previewimg" alt="תמונת המוצר"><span>התמונה תצורף למוצר</span><button type="button" id="photoclear" aria-label="הסר תמונה">×</button></div>
-<div class="row2"><label>כמות<span class="stepper"><button type="button" id="qminus" aria-label="הפחת כמות">−</button><input type="number" id="q" value="1" min="1" max="99" inputmode="numeric" aria-label="כמות"><button type="button" id="qplus" aria-label="הוסף כמות">+</button></span></label><select id="cat" aria-label="קטגוריה"><option value="">🏷️ קטגוריה: אוטומטית</option></select></div>
+<div class="row2"><button type="button" id="photobtn" title="צלם מוצר" aria-label="צלם מוצר">📷</button><button type="button" id="gallerybtn" title="בחר תמונה מהגלריה" aria-label="בחר תמונה מהגלריה">🖼️</button><label>כמות<span class="stepper"><button type="button" id="qminus" aria-label="הפחת כמות">−</button><input type="number" id="q" value="1" min="1" max="99" inputmode="numeric" aria-label="כמות"><button type="button" id="qplus" aria-label="הוסף כמות">+</button></span></label><select id="cat" aria-label="קטגוריה"><option value="">🏷️ קטגוריה: אוטומטית</option></select></div>
 </form>
 <div id="due"></div><div id="list"></div>
 <div class="bar"><span id="cnt"></span><button class="ghost" id="clr">נקה מסומנים</button></div>
