@@ -136,11 +136,14 @@ function render(){
  const open=items.filter(i=>!i.done).length;
  $("cnt").textContent=open?`נשארו לקנות: ${open}`:"";
  const S=$("staples");S.textContent="";
- const chip=n=>{const c=document.createElement("button");c.className="chip"+(items.some(i=>i.name===n&&!i.done)?" on":"");c.textContent=n;c.onclick=()=>add(n);return c};
- const w=document.createElement("div");w.className="chips";
- for(const n of STAPLES)w.append(chip(n));
+ const chip=(n,learned)=>{const c=document.createElement("button");c.className="chip"+(items.some(i=>i.name===n&&!i.done)?" on":"");c.textContent=n+(learned?" 🧠":"");c.title=learned?"נלמד מהקניות שלכם":"";c.onclick=()=>add(n);return c};
+ const ICONS={"ירקות ופירות":"🥦","בשר ודגים":"🍗","חלב וביצים":"🧀","מזווה ותבלינים":"🥫","חטיפים וממתקים":"🍫","שבת וחד-פעמי":"🕯️","ניקיון ובית":"🧹","שתייה":"🥤","אחר":"📦"};
  const learned=learnedNames(1);
- if(learned.length){const b=document.createElement("b");b.textContent="🧠 נלמדו מהקניות שלכם";w.append(b);for(const n of learned)w.append(chip(n))}
+ const all=[...STAPLES.map(n=>[n,false]),...learned.map(n=>[n,true])];
+ const w=document.createElement("div");w.className="chips";
+ for(const cat of ORDER){const group=all.filter(([n])=>catOf(n)===cat);if(!group.length)continue;
+  const b=document.createElement("b");b.textContent=(ICONS[cat]||"")+" "+cat;w.append(b);
+  for(const [n,isLearned] of group)w.append(chip(n,isLearned))}
  S.append(w);
  const dl=$("known");dl.textContent="";[...new Set([...STAPLES,...Object.keys(HIST),...Object.keys(histFull)])].forEach(n=>{const o=document.createElement("option");o.value=n;dl.append(o)})}
 ORDER.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;$("cat").append(o)});
