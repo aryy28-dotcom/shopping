@@ -34,12 +34,20 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
 .chip.on{opacity:.4}
 .chips b{width:100%;font-size:13px;color:var(--mut);margin-top:6px}
 .bar{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px;color:var(--mut);font-size:14px}
+input[type=number]{width:64px;font:inherit;padding:12px 8px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);text-align:center}
+.meta{color:var(--mut);font-size:13px}
+.qtyctl{display:flex;align-items:center;gap:4px;margin-inline-start:auto}
+.qtyctl button{background:var(--acs);color:var(--ac);width:30px;height:30px;padding:0;border-radius:9px;font-size:18px;line-height:1}
+.qtyctl b{min-width:26px;text-align:center;font-size:15px}
+.who{color:var(--mut);font-size:14px;margin:2px 0 8px}
+.who button{background:none;color:var(--ac);padding:2px 4px;font-size:14px}
 </style>
 </head>
 <body>
 <main>
 <h1>🛒 רשימת קניות</h1>
-<form class="add" id="f"><input type="text" id="t" placeholder="מה חסר בבית?" autocomplete="off"><button>הוסף</button></form>
+<div class="who" id="who"></div>
+<form class="add" id="f"><input type="text" id="t" placeholder="מה חסר בבית?" autocomplete="off"><input type="number" id="q" value="1" min="1" max="99" inputmode="numeric" aria-label="כמות"><button>הוסף</button></form>
 <div id="due"></div><div id="list"></div>
 <div class="bar"><span id="cnt"></span><button class="ghost" id="clr">נקה מסומנים</button></div>
 <details open><summary>⚡ קבועים – לחיצה מוסיפה לרשימה</summary><div id="staples"></div></details>
@@ -65,6 +73,9 @@ function catOf(n){for(const c of ORDER)for(const k of CATS[c])if(n===k)return c;
  for(const c of ORDER)for(const k of CATS[c])if(n.includes(k)||k.includes(n))return c;return "אחר"}
 const $=id=>document.getElementById(id);
 let items=[],db=null,col=null,hcol=null,hist={};
+let who='';try{who=localStorage.getItem('who')||''}catch(e){}
+function renderWho(){const W=$('who');W.textContent='';const s=document.createElement('span');s.textContent=who?('👤 '+who):'👤 מי מוסיף?';const b=document.createElement('button');b.textContent=who?'שנה שם':'הזן שם';b.onclick=()=>{const n=(prompt('מה השם שלך? ככה נדע מי הוסיף כל מוצר',who)||'').trim();if(n){who=n;try{localStorage.setItem('who',who)}catch(e){}renderWho()}};W.append(s,b)}
+function ensureWho(){if(!who){const n=(prompt('מה השם שלך? ככה נדע מי הוסיף כל מוצר','')||'').trim();if(n){who=n;try{localStorage.setItem('who',who)}catch(e){}renderWho()}}return who}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function hid(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))|0;return 'h'+(h>>>0).toString(36)}
 function mark(n){hist[n]=Date.now();if(hcol)hcol.doc(hid(n)).set({name:n,last:Date.now()}).catch(()=>{})}
@@ -72,13 +83,15 @@ function dur(d){return d<21?d+' ימים':'כ-'+Math.round(d/7)+' שבועות'}
 function dueList(){const now=Date.now(),r=[];for(const n in HIST){const h=HIST[n];if(items.some(i=>i.name===n&&!i.done))continue;const last=Math.max(new Date(h.l).getTime(),hist[n]||0),since=Math.floor((now-last)/864e5),ratio=since/h.m;r.push({n,since,m:h.m,ratio,score:ratio+20/h.m})}return r.sort((a,b)=>b.score-a.score).slice(0,6)}
 function renderDue(){const D=$('due');D.textContent='';const r=dueList();if(!r.length)return;const w=document.createElement('div');w.className='due';const h=document.createElement('h3');h.textContent='💡 הצעות – לפי מה שאתם קונים הכי הרבה';w.append(h);
  for(const x of r){const row=document.createElement('div');row.className='dr';const nm=document.createElement('span');nm.className='nm';nm.textContent=x.n;const s=document.createElement('small');s.textContent=(x.ratio>=0.9?'בדרך כלל כל ':'קונים כל ')+dur(x.m)+' · '+(x.since===0?'סומן היום':'עברו '+dur(x.since));const a=document.createElement('button');a.textContent='הוסף';a.onclick=()=>add(x.n);const z=document.createElement('button');z.className='sn';z.textContent='יש לנו';z.title='יש בבית, תזכיר מאוחר יותר';z.onclick=()=>{mark(x.n);render()};row.append(nm,s,a,z);w.append(row)}D.append(w)}
-function save(it){if(col){col.doc(it.id).set({name:it.name,cat:it.cat,done:!!it.done,t:it.t}).catch(()=>{})}}
-function add(name){name=name.trim();if(!name)return;
- if(items.some(i=>i.name===name&&!i.done))return;
+function save(it){if(col){col.doc(it.id).set({name:it.name,cat:it.cat,done:!!it.done,t:it.t,qty:it.qty||1,by:it.by||''}).catch(()=>{})}}
+function add(name,qty){name=name.trim();if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
+ const open=items.find(i=>i.name===name&&!i.done);
+ if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
- if(done){done.done=false;save(done);mark(name);render();return}
- const it={id:uid(),name,cat:catOf(name),done:false,t:Date.now()};
+ if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();save(done);mark(name);render();return}
+ const it={id:uid(),name,cat:catOf(name),done:false,t:Date.now(),qty:qty,by:who};
  items.push(it);save(it);mark(name);render()}
+function changeQty(id,delta){const it=items.find(i=>i.id===id);if(!it)return;it.qty=Math.max(1,Math.min(99,(it.qty||1)+delta));save(it);render()}
 function toggle(id){const it=items.find(i=>i.id===id);it.done=!it.done;save(it);if(it.done)mark(it.name);render()}
 function del(id){items=items.filter(i=>i.id!==id);if(col)col.doc(id).delete().catch(()=>{});render()}
 function render(){
@@ -92,9 +105,15 @@ function render(){
    const r=document.createElement("div");r.className="it"+(i.done?" done":"");
    const b=document.createElement("span");b.className="box";b.textContent=i.done?"✓":"";
    const n=document.createElement("span");n.textContent=i.name;
+   const meta=document.createElement("span");meta.className="meta";meta.textContent=i.by?('הוסיף/ה '+i.by):'';
+   const qc=document.createElement("span");qc.className="qtyctl";
+   const minus=document.createElement("button");minus.textContent="−";minus.setAttribute("aria-label","הפחת כמות");minus.onclick=e=>{e.stopPropagation();changeQty(i.id,-1)};
+   const qv=document.createElement("b");qv.textContent="×"+(i.qty||1);
+   const plus=document.createElement("button");plus.textContent="+";plus.setAttribute("aria-label","הוסף כמות");plus.onclick=e=>{e.stopPropagation();changeQty(i.id,1)};
+   qc.append(minus,qv,plus);
    const x=document.createElement("button");x.className="x";x.textContent="×";x.setAttribute("aria-label","מחק");
    x.onclick=e=>{e.stopPropagation();del(i.id)};
-   r.onclick=()=>toggle(i.id);r.append(b,n,x);s.append(r)}
+   r.onclick=()=>toggle(i.id);r.append(b,n,meta,qc,x);s.append(r)}
   L.append(s)}
  renderDue();
  const open=items.filter(i=>!i.done).length;
@@ -103,9 +122,10 @@ function render(){
  const w=document.createElement("div");w.className="chips";
  for(const n of STAPLES){const c=document.createElement("button");c.className="chip"+(items.some(i=>i.name===n&&!i.done)?" on":"");c.textContent=n;c.onclick=()=>add(n);w.append(c)}
  S.append(w)}
-$("f").onsubmit=e=>{e.preventDefault();add($("t").value);$("t").value=""};
+$("f").onsubmit=e=>{e.preventDefault();add($("t").value,$("q").value);$("t").value="";$("q").value="1"};
 $("clr").onclick=()=>{items.filter(i=>i.done).forEach(i=>del(i.id))};
 $("mode").textContent="";
+renderWho();
 render();
 (function(){
  const CFG={apiKey:"AIzaSyBaCeGbZ9lJYIfLb4F4qxbOZfYEDbY2cWc",authDomain:"shopping-25ed8.firebaseapp.com",projectId:"shopping-25ed8",storageBucket:"shopping-25ed8.firebasestorage.app",messagingSenderId:"936576886363",appId:"1:936576886363:web:546d56f67e63800857c17e"};
