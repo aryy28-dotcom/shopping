@@ -109,11 +109,23 @@ function mark(n){hist[n]=Date.now();if(hcol)hcol.doc(hid(n)).set({name:n,last:Da
 function learn(it){const now=Date.now(),old=histFull[it.name]||{},count=(old.count||0)+1;let avg=old.avg||0;if(old.bought){const gap=(now-old.bought)/864e5;if(gap>=0.5)avg=avg?Math.round((avg*(count-2)+gap)/(count-1)):Math.round(gap)}
  const rec={name:it.name,cat:it.cat,count:count,bought:now,last:now,avg:avg};histFull[it.name]={...old,...rec};hist[it.name]=now;
  if(hcol)hcol.doc(hid(it.name)).set(rec,{merge:true}).catch(()=>{})}
+function recordOrder(name,cat){const now=Date.now(),old=histFull[name]||{};
+ if(old.olast&&(now-old.olast)<12*3600e3){mark(name);return}
+ const ocount=(old.ocount||0)+1;let oavg=old.oavg||0;
+ if(old.olast){const gap=(now-old.olast)/864e5;if(gap>=0.5)oavg=oavg?Math.round((oavg*(ocount-2)+gap)/(ocount-1)):Math.round(gap)}
+ const rec={name:name,cat:cat||old.cat||catOf(name),ocount:ocount,olast:now,oavg:oavg,last:now};
+ histFull[name]={...old,...rec};hist[name]=now;
+ if(hcol)hcol.doc(hid(name)).set(rec,{merge:true}).catch(()=>{})}
+function intervalOf(n){const h=histFull[n]||{};
+ if((h.ocount||0)>=2&&h.oavg)return{days:h.oavg,learned:true};
+ if((h.count||0)>=2&&h.avg)return{days:h.avg,learned:true};
+ if(HIST[n])return{days:HIST[n].m,learned:false};
+ return null}
 function learnedNames(min){return Object.keys(histFull).filter(n=>(histFull[n].count||0)>=min&&!STAPLES.includes(n)).sort((a,b)=>(histFull[b].count||0)-(histFull[a].count||0))}
 function dur(d){return d<21?d+' ימים':'כ-'+Math.round(d/7)+' שבועות'}
 function dueList(){const now=Date.now(),r=[],seen={};
- for(const n in HIST){const h=HIST[n];seen[n]=1;if(items.some(i=>i.name===n&&!i.done))continue;const last=Math.max(new Date(h.l).getTime(),hist[n]||0),since=Math.floor((now-last)/864e5),ratio=since/h.m;r.push({n,since,m:h.m,ratio,score:ratio+20/h.m})}
- for(const n in histFull){const h=histFull[n];if(seen[n]||(h.count||0)<2||!h.avg||!h.bought)continue;if(items.some(i=>i.name===n&&!i.done))continue;const since=Math.floor((now-h.bought)/864e5),ratio=since/h.avg;r.push({n,since,m:h.avg,ratio,score:ratio+20/h.avg})}
+ for(const n in HIST){const h=HIST[n];seen[n]=1;if(items.some(i=>i.name===n&&!i.done))continue;const iv=intervalOf(n),m=iv?iv.days:h.m,last=Math.max(new Date(h.l).getTime(),hist[n]||0),since=Math.floor((now-last)/864e5),ratio=since/m;r.push({n,since,m:m,ratio,score:ratio+20/m})}
+ for(const n in histFull){const h=histFull[n];if(seen[n])continue;const iv=intervalOf(n);if(!iv||!iv.learned)continue;if(items.some(i=>i.name===n&&!i.done))continue;const last=Math.max(h.bought||0,h.olast||0);if(!last)continue;const since=Math.floor((now-last)/864e5),ratio=since/iv.days;r.push({n,since,m:iv.days,ratio,score:ratio+20/iv.days})}
  return r.sort((a,b)=>b.score-a.score).slice(0,6)}
 function renderDue(){const D=$('due');D.textContent='';const r=dueList();if(!r.length)return;const w=document.createElement('div');w.className='due';const h=document.createElement('h3');h.textContent='💡 הצעות – לפי מה שאתם קונים הכי הרבה';w.append(h);
  for(const x of r){const row=document.createElement('div');row.className='dr';const nm=document.createElement('span');nm.className='nm';nm.textContent=x.n;const s=document.createElement('small');s.textContent=(x.ratio>=0.9?'בדרך כלל כל ':'קונים כל ')+dur(x.m)+' · '+(x.since===0?'סומן היום':'עברו '+dur(x.since));const a=document.createElement('button');a.textContent='הוסף';a.onclick=()=>add(x.n);const z=document.createElement('button');z.className='sn';z.textContent='יש לנו';z.title='יש בבית, תזכיר מאוחר יותר';z.onclick=()=>{mark(x.n);render()};row.append(nm,s,a,z);w.append(row)}D.append(w)}
@@ -122,9 +134,9 @@ function add(name,qty,cat,img){name=name.trim();if(name==='מקס')name='פפס�
  const open=items.find(i=>i.name===name&&!i.done);
  if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(img)open.img=img;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
- if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);mark(name);render();return}
+ if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
  const it={id:uid(),name,cat:cat||catOf(name),done:false,t:Date.now(),qty:qty,by:who,img:img||''};
- items.push(it);save(it);mark(name);render()}
+ items.push(it);save(it);recordOrder(name,it.cat);render()}
 function changeQty(id,delta){const it=items.find(i=>i.id===id);if(!it)return;it.qty=Math.max(1,Math.min(99,(it.qty||1)+delta));save(it);render()}
 function toggle(id){const it=items.find(i=>i.id===id);it.done=!it.done;save(it);if(it.done)learn(it);render()}
 function del(id){items=items.filter(i=>i.id!==id);if(col)col.doc(id).delete().catch(()=>{});render()}
@@ -165,15 +177,24 @@ function render(){
   for(const [n,isLearned] of group)w.append(chip(n,isLearned))}
  S.append(w);
  const WK=$("weekly");WK.textContent="";
- const note=document.createElement("p");note.className="meta";note.textContent="עוברים על הרשימה ולוחצים רק על מה שחסר. מה שכבר ברשימת הקניות מסומן ב־✓.";WK.append(note);
- for(const [freq,groups] of WEEKLY){
-  const fh=document.createElement("h3");fh.textContent=freq;fh.style.cssText="font-size:16px;margin:14px 0 4px;color:var(--ac)";WK.append(fh);
-  for(const [label,cat,names] of groups){
+ const note=document.createElement("p");note.className="meta";note.textContent="עוברים על הרשימה ולוחצים רק על מה שחסר. המוצרים עוברים בין שבועי לדו־שבועי לפי תדירות ההזמנה שנלמדה 🧠. מה שכבר ברשימה מסומן ב־✓.";WK.append(note);
+ const flat=[];
+ WEEKLY.forEach(([freq,groups],fi)=>groups.forEach(([label,cat,names])=>names.forEach(n=>flat.push({n,label,cat,defWeekly:fi===0}))));
+ const sections=[["לבדוק כל שבוע",true],["לבדוק כל שבועיים ומעלה",false]];
+ for(const [title,isWeekly] of sections){
+  const inSection=flat.filter(x=>{const iv=intervalOf(x.n);return iv?((iv.days<=14)===isWeekly):(x.defWeekly===isWeekly)});
+  if(!inSection.length)continue;
+  const fh=document.createElement("h3");fh.textContent=title;fh.style.cssText="font-size:16px;margin:14px 0 4px;color:var(--ac)";WK.append(fh);
+  const labels=[...new Set(inSection.map(x=>x.label))];
+  for(const label of labels){
    const ww=document.createElement("div");ww.className="chips";
    const b=document.createElement("b");b.textContent=label;ww.append(b);
-   for(const n of names){const inList=items.some(i=>i.name===n&&!i.done);
-    const c=document.createElement("button");c.className="chip"+(inList?" on":"");c.textContent=(inList?"✓ ":"")+n;
-    c.onclick=()=>add(n,1,n==="פפסי מקס"?"שתייה":cat);ww.append(c)}
+   for(const x of inSection.filter(y=>y.label===label)){
+    const inList=items.some(i=>i.name===x.n&&!i.done),iv=intervalOf(x.n);
+    const c=document.createElement("button");c.className="chip"+(inList?" on":"");
+    c.textContent=(inList?"✓ ":"")+x.n+(iv&&iv.learned?" 🧠 ~"+iv.days+" ימים":"");
+    c.title=iv?("מוזמן בערך כל "+iv.days+" ימים"+(iv.learned?" (נלמד מההזמנות שלכם)":" (מהיסטוריית הוואטסאפ)")):"";
+    c.onclick=()=>add(x.n,1,x.n==="פפסי מקס"?"שתייה":x.cat);ww.append(c)}
    WK.append(ww)}}
  const dl=$("known");dl.textContent="";[...new Set([...STAPLES,...Object.keys(HIST),...Object.keys(histFull)])].forEach(n=>{const o=document.createElement("option");o.value=n;dl.append(o)})}
 let pendingImg='',photoTarget=null;
