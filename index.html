@@ -48,7 +48,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 .qtyctl b{min-width:26px;text-align:center;font-size:15px}
 .who{color:var(--mut);font-size:14px;margin:2px 0 8px}
 .who button{background:none;color:var(--ac);padding:2px 4px;font-size:14px}
-#photobtn{background:var(--acs);color:var(--ac);padding:0 14px;font-size:20px;border-radius:12px}
+#photobtn,#gallerybtn{background:var(--acs);color:var(--ac);padding:0 12px;font-size:20px;border-radius:12px}
 #preview{display:none;align-items:center;gap:10px;margin-top:8px}
 #preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)}
 #preview span{color:var(--mut);font-size:14px;flex:1}
@@ -65,8 +65,9 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 <h1>🛒 רשימת קניות</h1>
 <div class="who" id="who"></div>
 <form class="add" id="f">
-<div class="row"><button type="button" id="photobtn" title="צלם מוצר" aria-label="צלם מוצר">📷</button><input type="text" id="t" placeholder="מה חסר בבית?" autocomplete="off" list="known"><datalist id="known"></datalist><button type="submit">הוסף ＋</button></div>
+<div class="row"><button type="button" id="photobtn" title="צלם מוצר" aria-label="צלם מוצר">📷</button><button type="button" id="gallerybtn" title="בחר תמונה מהגלריה" aria-label="בחר תמונה מהגלריה">🖼️</button><input type="text" id="t" placeholder="מה חסר בבית?" autocomplete="off" list="known"><datalist id="known"></datalist><button type="submit">הוסף ＋</button></div>
 <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+<input type="file" id="gallery" accept="image/*" hidden>
 <div id="preview"><img id="previewimg" alt="תמונת המוצר"><span>התמונה תצורף למוצר</span><button type="button" id="photoclear" aria-label="הסר תמונה">×</button></div>
 <div class="row2"><label>כמות<span class="stepper"><button type="button" id="qminus" aria-label="הפחת כמות">−</button><input type="number" id="q" value="1" min="1" max="99" inputmode="numeric" aria-label="כמות"><button type="button" id="qplus" aria-label="הוסף כמות">+</button></span></label><select id="cat" aria-label="קטגוריה"><option value="">🏷️ קטגוריה: אוטומטית</option></select></div>
 </form>
@@ -173,11 +174,13 @@ function compressPhoto(file,cb){const url=URL.createObjectURL(file),im=new Image
  im.src=url}
 function showPhoto(i){$("overlayimg").src=i.img;$("overlayname").textContent=i.name;$("overlay").style.display="flex"}
 $("overlay").onclick=()=>{$("overlay").style.display="none"};
-function pickPhotoFor(i){photoTarget=i;$("photo").click()}
+function pickPhotoFor(i){photoTarget=i;$("gallery").click()}
 $("photobtn").onclick=()=>{photoTarget=null;$("photo").click()};
-$("photo").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+$("gallerybtn").onclick=()=>{photoTarget=null;$("gallery").click()};
+const onPhotoChosen=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
  compressPhoto(f,img=>{if(photoTarget){photoTarget.img=img;save(photoTarget);render()}
   else{pendingImg=img;$("previewimg").src=img;$("preview").style.display="flex";$("t").focus()}})};
+$("photo").onchange=onPhotoChosen;$("gallery").onchange=onPhotoChosen;
 $("photoclear").onclick=()=>{pendingImg='';$("preview").style.display="none"};
 ORDER.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;$("cat").append(o)});
 $("qplus").onclick=()=>{$("q").value=Math.min(99,(parseInt($("q").value)||1)+1)};
