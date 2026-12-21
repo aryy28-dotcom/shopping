@@ -194,6 +194,35 @@ function findSimilars(name){const t=normName(name);if(!t.length)return null;
   if(groups.has(key))groups.get(key).variants.push(c);
   else groups.set(key,{name:c,variants:[c]})}
  return [...groups.values()].slice(0,4)}
+const AMBIG={"מרכך":["מרכך כביסה","מרכך שיער"],
+"גבינה":["גבינה צהובה","גבינה לבנה","גבינת שמנת","גבינה מגורדת","גבינה בולגרית"],
+"שמנת":["שמנת חמוצה","שמנת מתוקה","שמנת לבישול"],
+"בשר":["בשר טחון","בשר בקר","בשר כבש"],
+"עוף":["חזה עוף","כנפיים","שוקיים","פרגית","עוף שלם"],
+"דג":["סלמון","טונה","אמנון","לברק","דניס"],
+"שמן":["שמן קנולה","שמן זית","שמן חמניות"],
+"סוכר":["סוכר לבן","סוכר חום","אבקת סוכר"],
+"קפה":["קפה מגורען","קפה שחור","קפה נמס"],
+"לחם":["לחם לבן","לחם מלא","חלות","לחמניות","פיתות"],
+"סבון":["סבון ידיים","סבון גוף","סבון כלים"],
+"נייר":["נייר מגבת","נייר טואלט","נייר אפייה"],
+"שקיות":["שקיות אשפה","שקיות הקפאה","שקיות סנדוויץ"],
+"כפפות":["כפפות לטקס","כפפות שחור מדיום","כפפות חד פעמיות"],
+"מגבונים":["מגבונים לחים","מגבוני תינוק","מגבוני ניקוי"],
+"שוקולד":["שוקולד חלב","שוקולד מריר","שוקולד לבן","שוקולד צ'יפס"],
+"מיץ":["מיץ תפוזים","מיץ ענבים","מיץ תפוחים"],
+"פלפל":["פלפל חריף","פלפל מתוק","פלפל שחור"],
+"תפוח":["תפוח עץ","תפוחי אדמה"],
+"חומוס":["חומוס ממרח","חומוס גרגירים"],
+"קרם":["קרם ידיים","קרם פנים","קרם גוף"],
+"יין":["יין אדום","יין לבן","מיץ ענבים"],
+"ביצים":["ביצים M","ביצים L","ביצים XL"],
+"חלב":["חלב 3%","חלב 1%","חלב סויה","חלב שקדים"],
+"גבינת":["גבינת שמנת","גבינת עיזים"],
+"תבלין":["תבלין פיצה","תבלין שווארמה","תבלין גריל עוף"],
+"רוטב":["רוטב עגבניות","רוטב סויה","רוטב צ'ילי","רוטב פטריות"],
+"עוגיות":["עוגיות שוקולד צ'יפס","עוגיות חמאה","עוגיות יין"],
+"חטיף":["חטיף כדורי תירס","במבה","ביסלי","דוריטוס"]};
 let simApprove=null;
 function mergeDuplicates(canonical,variants){
  for(const v of variants){if(v===canonical)continue;
@@ -201,8 +230,8 @@ function mergeDuplicates(canonical,variants){
   const dup=items.find(i=>i.name===v&&!i.done),main=items.find(i=>i.name===canonical&&!i.done);
   if(dup&&main){main.qty=(main.qty||1)+(dup.qty||1);if(!main.img&&dup.img)main.img=dup.img;save(main);del(dup.id)}
   else if(dup){dup.name=canonical;dup.cat=catOf(canonical);save(dup)}}}
-function showSimilar(name,sims,onApprove,onPick){simApprove=onApprove;$("simyes").textContent="הוסף כפי שהוקלד";
- $("simtext").textContent='⚠️ המוצר "'+name+'" לא קיים במאגר, אבל יש מוצרים דומים. האם התכוונת ל:';
+function showSimilar(name,sims,onApprove,onPick,customText){simApprove=onApprove;$("simyes").textContent="הוסף כפי שהוקלד";
+ $("simtext").textContent=customText||('⚠️ המוצר "'+name+'" לא קיים במאגר, אבל יש מוצרים דומים. האם התכוונת ל:');
  const O=$("simopts");O.textContent="";
  sims.forEach(g=>{const b=document.createElement("button");b.type="button";b.textContent=g.name;
   b.onclick=()=>{$("simdlg").style.display="none";simApprove=null;onPick(g.name)};O.append(b);
@@ -215,6 +244,11 @@ function add(name,qty,cat,img,skipSimilar,checkExists){name=name.trim();if(name=
  if(open&&(!skipSimilar||checkExists)){simApprove=()=>{add(name,qty,cat,img,true);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
   $("simtext").textContent='⚠️ המוצר "'+name+'" כבר קיים ברשימת ההזמנות'+(open.by?' (הוסיף/ה '+open.by+')':'')+', כמות נוכחית ×'+(open.qty||1)+'.';
   $("simopts").textContent="";$("simyes").textContent="הוסף עוד ×"+qty;$("simdlg").style.display="flex";return false}
+ if(!open&&!skipSimilar&&AMBIG[name]){const clearForm=()=>{$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
+  showSimilar(name,AMBIG[name].map(v=>({name:v,variants:[v]})),
+   ()=>{add(name,qty,cat,img,true);clearForm()},
+   sim=>{if(add(sim,qty,cat,img,true,true)!==false)clearForm()},
+   '🤔 "'+name+'" יכול להיות כמה דברים. למה אתה מתכוון?');return false}
  if(!open&&!skipSimilar){const sims=findSimilars(name);
   if(sims.length){const clearForm=()=>{$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
    showSimilar(name,sims,()=>{add(name,qty,cat,img,true);clearForm()},sim=>{if(add(sim,qty,cat,img,true,true)!==false)clearForm()});return false}}
