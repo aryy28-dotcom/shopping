@@ -187,13 +187,27 @@ function findSimilars(name){const t=normName(name);if(!t.length)return null;
   const cj=normName(c).join(" ");if(!cj)continue;
   const dist=lev(joined,cj),maxDist=joined.length<=5?1:2;
   if(dist<=maxDist)found.push([1.6-dist*0.3+(items.some(i=>i.name===c&&!i.done)?0.5:0),c])}
- return found.sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1])}
+ const groups=new Map();
+ for(const [score,c] of found.sort((a,b)=>b[0]-a[0])){
+  const key=normName(c).map(w=>w.length>=4&&w[0]==='ל'?w.slice(1):w).join(" ");
+  if(groups.has(key))groups.get(key).variants.push(c);
+  else groups.set(key,{name:c,variants:[c]})}
+ return [...groups.values()].slice(0,4)}
 let simApprove=null;
+function mergeDuplicates(canonical,variants){
+ for(const v of variants){if(v===canonical)continue;
+  migrateLearning(v,canonical,catOf(canonical));
+  const dup=items.find(i=>i.name===v&&!i.done),main=items.find(i=>i.name===canonical&&!i.done);
+  if(dup&&main){main.qty=(main.qty||1)+(dup.qty||1);if(!main.img&&dup.img)main.img=dup.img;save(main);del(dup.id)}
+  else if(dup){dup.name=canonical;dup.cat=catOf(canonical);save(dup)}}}
 function showSimilar(name,sims,onApprove,onPick){simApprove=onApprove;$("simyes").textContent="הוסף כפי שהוקלד";
  $("simtext").textContent='⚠️ המוצר "'+name+'" לא קיים במאגר, אבל יש מוצרים דומים. האם התכוונת ל:';
  const O=$("simopts");O.textContent="";
- sims.forEach(sim=>{const b=document.createElement("button");b.type="button";b.textContent=sim;
-  b.onclick=()=>{$("simdlg").style.display="none";simApprove=null;onPick(sim)};O.append(b)});
+ sims.forEach(g=>{const b=document.createElement("button");b.type="button";b.textContent=g.name;
+  b.onclick=()=>{$("simdlg").style.display="none";simApprove=null;onPick(g.name)};O.append(b);
+  if(g.variants.length>1){const m=document.createElement("button");m.type="button";
+   m.textContent='🔀 זה אותו מוצר? מזג כפילויות: '+g.variants.join(' + ')+' ← '+g.name;
+   m.onclick=()=>{mergeDuplicates(g.name,g.variants);$("simdlg").style.display="none";simApprove=null;onPick(g.name)};O.append(m)}});
  $("simdlg").style.display="flex"}
 function add(name,qty,cat,img,skipSimilar,checkExists){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
  const open=items.find(i=>i.name===name&&!i.done);
