@@ -69,6 +69,13 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 #overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:50;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:20px}
 #overlay img{max-width:100%;max-height:80vh;border-radius:14px}
 #overlay div{color:#fff;font-size:17px;font-weight:600}
+#simdlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;align-items:center;justify-content:center;padding:20px}
+#simdlg .box{background:var(--card,#fff);border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#simdlg p{margin:0 0 16px;font-size:16px;line-height:1.5}
+#simdlg .btns{display:flex;gap:10px}
+#simdlg button{flex:1;padding:12px 8px;border-radius:12px;font-size:15px;font-weight:700;border:0;cursor:pointer}
+#simyes{background:var(--ac);color:#fff}
+#simno{background:var(--acs);color:var(--ac)}
 </style>
 </head>
 <body>
@@ -89,6 +96,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 <div class="bar" id="mode"></div>
 </main>
 <div id="overlay"><img id="overlayimg" alt="תמונת מוצר"><div id="overlayname"></div></div>
+<div id="simdlg"><div class="box"><p id="simtext"></p><div class="btns"><button type="button" id="simyes">אישור הוספה</button><button type="button" id="simno">ביטול הבקשה</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -162,10 +170,14 @@ function findSimilar(name){const t=normName(name);if(!t.length)return null;
   const score=(subset?2:0)+jac+(items.some(i=>i.name===c&&!i.done)?0.5:0);
   if(score>bestScore){bestScore=score;best=c}}
  return best}
+let simApprove=null;
+function showSimilar(name,sim,onApprove){simApprove=onApprove;
+ $("simtext").textContent='⚠️ כבר קיים מוצר דומה: "'+sim+'". האם אתה מתכוון ל"'+sim+'"?';
+ $("simdlg").style.display="flex"}
 function add(name,qty,cat,img,skipSimilar){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
  const open=items.find(i=>i.name===name&&!i.done);
  if(!open&&!skipSimilar){const sim=findSimilar(name);
-  if(sim&&!confirm('כבר קיים מוצר דומה: "'+sim+'"\nהאם אתה מתכוון ל"'+sim+'"?\n\nאישור = להוסיף את המוצר כמו שהוקלד: "'+name+'"\nביטול = לבטל את הבקשה, המוצר לא יתווסף'))return false}
+  if(sim){showSimilar(name,sim,()=>{add(name,qty,cat,img,true);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"});return false}}
  if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(img)open.img=img;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
  if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
@@ -260,6 +272,8 @@ function compressPhoto(file,cb){const url=URL.createObjectURL(file),im=new Image
  im.src=url}
 function showPhoto(i){$("overlayimg").src=i.img;$("overlayname").textContent=i.name;$("overlay").style.display="flex"}
 $("overlay").onclick=()=>{$("overlay").style.display="none"};
+$("simyes").onclick=()=>{$("simdlg").style.display="none";if(simApprove)simApprove();simApprove=null};
+$("simno").onclick=()=>{$("simdlg").style.display="none";simApprove=null};
 $("photobtn").onclick=()=>{photoTarget=null;$("photo").click()};
 $("gallerybtn").onclick=()=>{photoTarget=null;$("gallery").click()};
 const onPhotoChosen=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
