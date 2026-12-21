@@ -149,7 +149,8 @@ function dueList(){const now=Date.now(),r=[],seen={};
 function renderDue(){const D=$('due');D.textContent='';const r=dueList();if(!r.length)return;const w=document.createElement('div');w.className='due';const h=document.createElement('h3');h.textContent='💡 הצעות – לפי מה שאתם קונים הכי הרבה';w.append(h);
  for(const x of r){const row=document.createElement('div');row.className='dr';const nm=document.createElement('span');nm.className='nm';nm.textContent=x.n;const s=document.createElement('small');s.textContent=(x.ratio>=0.9?'בדרך כלל כל ':'קונים כל ')+dur(x.m)+' · '+(x.since===0?'סומן היום':'עברו '+dur(x.since));const a=document.createElement('button');a.textContent='הוסף';a.onclick=()=>add(x.n);const z=document.createElement('button');z.className='sn';z.textContent='יש לנו';z.title='יש בבית, תזכיר מאוחר יותר';z.onclick=()=>{mark(x.n);render()};row.append(nm,s,a,z);w.append(row)}D.append(w)}
 function save(it){if(col){col.doc(it.id).set({name:it.name,cat:it.cat,done:!!it.done,t:it.t,qty:it.qty||1,by:it.by||'',img:it.img||''}).catch(()=>{})}}
-function normName(n){return n.replace(/['"׳״.,()\-]/g," ").split(/\s+/).filter(Boolean)}
+function stem(w){if(w.length>4&&/(ים|ות)$/.test(w))w=w.slice(0,-2);if(w.length>3&&/[הת]$/.test(w))w=w.slice(0,-1);return w}
+function normName(n){return n.replace(/['"׳״.,()\-]/g," ").split(/\s+/).filter(Boolean).map(stem)}
 function findSimilar(name){const t=normName(name);if(!t.length)return null;
  const cand=new Set([...items.filter(i=>!i.done).map(i=>i.name),...STAPLES,...learnedNames(1),...Object.keys(HIST)]);
  let best=null,bestScore=0;
