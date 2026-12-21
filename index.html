@@ -52,6 +52,8 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
 .chip{background:var(--card);color:var(--tx);border:1px solid var(--bd);padding:7px 12px;border-radius:20px;font-size:15px}
 .chip.on{opacity:.4}
 .chips b{width:100%;font-size:13px;color:var(--mut);margin-top:6px}
+#progwrap{height:8px;background:var(--acs);border-radius:99px;overflow:hidden;margin-top:10px;display:none}
+#progbar{height:100%;background:var(--ac);border-radius:99px;transition:width .3s}
 .bar{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px;color:var(--mut);font-size:14px}
 select{flex:1;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);min-width:0}
 input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;border:0;background:transparent;color:var(--tx);text-align:center}
@@ -97,7 +99,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 <div class="row2"><button type="button" id="photobtn" title="צלם מוצר" aria-label="צלם מוצר">📷</button><button type="button" id="gallerybtn" title="בחר תמונה מהגלריה" aria-label="בחר תמונה מהגלריה">🖼️</button><label>כמות<span class="stepper"><button type="button" id="qminus" aria-label="הפחת כמות">−</button><input type="number" id="q" value="1" min="1" max="99" inputmode="numeric" aria-label="כמות"><button type="button" id="qplus" aria-label="הוסף כמות">+</button></span></label><select id="cat" aria-label="קטגוריה"><option value="">🏷️ קטגוריה: אוטומטית</option></select></div>
 </form>
 <div id="due"></div><div id="list"></div>
-<div class="bar"><span id="cnt"></span><button class="ghost" id="clr">נקה מסומנים</button></div>
+<div id="progwrap"><div id="progbar"></div></div><div class="bar"><span id="cnt"></span><button class="ghost" id="clr">נקה נקנו</button></div>
 <details open><summary>⚡ קבועים – לחיצה מוסיפה לרשימה</summary><div id="staples"></div></details>
 <details><summary>🧾 בדיקה שבועית – מה חסר בבית?</summary><div id="weekly"></div></details>
 <div class="bar" id="mode"></div>
@@ -411,6 +413,9 @@ function add(name,qty,cat,img,skipSimilar,checkExists,urgent){name=name.trim();i
    showSimilar(name,sims,()=>{add(name,qty,cat,img,true,false,urgent);clearForm()},sim=>{if(add(sim,qty,cat,img,true,true,urgent)!==false)clearForm()});return false}}
  if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(urgent&&!isUrg(open))open.by=(open.by||who)+' 🔥';if(img)open.img=img;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
+ if(done&&(!skipSimilar||checkExists)){simApprove=()=>{add(name,qty,cat,img,true,false,urgent);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
+  $("simtext").textContent='✅ המוצר "'+name+'" כבר נקנה ונמצא במדור הנקנו. להחזיר אותו לרשימת הקניות?';
+  $("simopts").textContent="";$("simyes").textContent="החזר לרשימה";$("simdlg").style.display="flex";return false}
  if(done){done.done=false;done.qty=qty;done.by=who+(urgent?' 🔥':'');done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
  const it={id:uid(),name,cat:cat||catOf(name),done:false,t:Date.now(),qty:qty,by:who+(urgent?' 🔥':''),img:img||''};
  items.push(it);save(it);recordOrder(name,it.cat);render()}
@@ -440,14 +445,8 @@ function fmtTime(t){if(!t)return'';const d=new Date(t),now=new Date();
  const diff=Math.round((day(now)-day(d))/864e5);
  if(diff===0)return'היום '+hm;if(diff===1)return'אתמול '+hm;
  return d.getDate()+'.'+(d.getMonth()+1)+' '+hm}
-function render(){
- const L=$("list");L.textContent="";
- if(!items.length){const e=document.createElement("div");e.className="empty";e.textContent="הרשימה ריקה 🎉";L.append(e)}
- for(const c of ORDER){
-  const g=items.filter(i=>i.cat===c).sort((a,b)=>a.done-b.done||isUrg(b)-isUrg(a)||a.t-b.t);if(!g.length)continue;
-  const s=document.createElement("section");s.className="cat";
-  const h=document.createElement("h2");h.textContent=c;s.append(h);
-  for(const i of g){
+function makeRow(i){
+
    const r=document.createElement("div");r.className="it"+(i.done?" done":"");
    const b=document.createElement("span");b.className="box";b.textContent=i.done?"✓":"";
    const n=document.createElement("span");n.textContent=i.name;
@@ -463,11 +462,25 @@ function render(){
    const x=document.createElement("button");x.className="x";x.textContent="×";x.setAttribute("aria-label","מחק");
    x.onclick=e=>{e.stopPropagation();del(i.id)};
    r.onclick=()=>toggle(i.id);r.append(b);if(thumb)r.append(thumb);const ub=document.createElement("button");ub.className="urgbtn"+(isUrg(i)?" on":"");ub.textContent="🔥";ub.title="סמן כדחוף";ub.setAttribute("aria-label","סמן כדחוף");ub.onclick=e=>{e.stopPropagation();i.by=isUrg(i)?i.by.replace(/ 🔥$/,''):(i.by||who||'')+' 🔥';save(i);render()};
-   const wrap=document.createElement("span");wrap.className="nmwrap";wrap.append(n,meta);r.append(wrap,ub,eb,qc,x);s.append(r)}
+   const wrap=document.createElement("span");wrap.className="nmwrap";wrap.append(n,meta);r.append(wrap,ub,eb,qc,x);return r}
+function render(){
+ const L=$("list");L.textContent="";
+ if(!items.some(i=>!i.done)){const e=document.createElement("div");e.className="empty";e.textContent=items.length?"הכול נקנה 🎉":"הרשימה ריקה 🎉";L.append(e)}
+ for(const c of ORDER){
+  const g=items.filter(i=>i.cat===c&&!i.done).sort((a,b)=>isUrg(b)-isUrg(a)||a.t-b.t);if(!g.length)continue;
+  const s=document.createElement("section");s.className="cat";
+  const h=document.createElement("h2");h.textContent=c;s.append(h);
+  for(const i of g)s.append(makeRow(i));
   L.append(s)}
+ const bought=items.filter(i=>i.done).sort((a,b)=>b.t-a.t);
+ if(bought.length){const d=document.createElement("details");d.className="cat";
+  const sm=document.createElement("summary");sm.textContent="✅ נקנו ("+bought.length+")";sm.style.cssText="padding:12px 14px;font-weight:700;color:var(--mut)";
+  d.append(sm);bought.forEach(i=>d.append(makeRow(i)));L.append(d)}
  renderDue();
- const open=items.filter(i=>!i.done).length;
- $("cnt").textContent=open?`נשארו לקנות: ${open}`:"";
+ const open=items.filter(i=>!i.done).length,doneN=items.length-open;
+ $("cnt").textContent=items.length?`נקנו ${doneN} מתוך ${items.length} · נשארו ${open}`:"";
+ $("progwrap").style.display=items.length?"block":"none";
+ $("progbar").style.width=items.length?Math.round(doneN/items.length*100)+"%":"0";
  const S=$("staples");S.textContent="";
  const chip=(n,learned)=>{const c=document.createElement("button");c.className="chip"+(items.some(i=>i.name===n&&!i.done)?" on":"");c.textContent=n+(learned?" 🧠":"");c.title=learned?"נלמד מהקניות שלכם":"";c.onclick=()=>add(n,1,'','',true);return c};
  const ICONS={"ירקות ופירות":"🥦","בשר ודגים":"🍗","חלב וביצים":"🧀","מזווה ותבלינים":"🥫","חטיפים וממתקים":"🍫","שבת וחד-פעמי":"🕯️","ניקיון ובית":"🧹","שתייה":"🥤","אחר":"📦"};
