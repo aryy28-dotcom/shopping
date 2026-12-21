@@ -76,6 +76,8 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 #simdlg button{flex:1;padding:12px 8px;border-radius:12px;font-size:15px;font-weight:700;border:0;cursor:pointer}
 #simyes{background:var(--ac);color:#fff}
 #simno{background:var(--acs);color:var(--ac)}
+#simopts{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+#simopts button{background:var(--acs);color:var(--ac);border:1px solid var(--ac)}
 </style>
 </head>
 <body>
@@ -96,7 +98,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 <div class="bar" id="mode"></div>
 </main>
 <div id="overlay"><img id="overlayimg" alt="תמונת מוצר"><div id="overlayname"></div></div>
-<div id="simdlg"><div class="box"><p id="simtext"></p><div class="btns"><button type="button" id="simyes">אישור הוספה</button><button type="button" id="simno">ביטול הבקשה</button></div></div></div>
+<div id="simdlg"><div class="box"><p id="simtext"></p><div id="simopts"></div><div class="btns"><button type="button" id="simyes">הוסף כפי שהוקלד</button><button type="button" id="simno">ביטול הבקשה</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -159,25 +161,29 @@ function renderDue(){const D=$('due');D.textContent='';const r=dueList();if(!r.l
 function save(it){if(col){col.doc(it.id).set({name:it.name,cat:it.cat,done:!!it.done,t:it.t,qty:it.qty||1,by:it.by||'',img:it.img||''}).catch(()=>{})}}
 function stem(w){if(w.length>4&&/(ים|ות)$/.test(w))w=w.slice(0,-2);if(w.length>3&&/[הת]$/.test(w))w=w.slice(0,-1);return w}
 function normName(n){return n.replace(/['"׳״.,()\-]/g," ").split(/\s+/).filter(Boolean).map(stem)}
-function findSimilar(name){const t=normName(name);if(!t.length)return null;
+function findSimilars(name){const t=normName(name);if(!t.length)return null;
  const cand=new Set([...items.filter(i=>!i.done).map(i=>i.name),...STAPLES,...learnedNames(1),...Object.keys(HIST)]);
- let best=null,bestScore=0;
+ const found=[];
  for(const c of cand){if(c===name)continue;const ct=normName(c);if(!ct.length)continue;
   const shared=t.filter(x=>ct.includes(x)).length;
   const subset=shared===Math.min(t.length,ct.length);
   const jac=shared/(t.length+ct.length-shared);
   if(!subset&&shared<2&&jac<0.5)continue;
   const score=(subset?2:0)+jac+(items.some(i=>i.name===c&&!i.done)?0.5:0);
-  if(score>bestScore){bestScore=score;best=c}}
- return best}
+  found.push([score,c])}
+ return found.sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1])}
 let simApprove=null;
-function showSimilar(name,sim,onApprove){simApprove=onApprove;
- $("simtext").textContent='⚠️ כבר קיים מוצר דומה: "'+sim+'". האם אתה מתכוון ל"'+sim+'"?';
+function showSimilar(name,sims,onApprove,onPick){simApprove=onApprove;
+ $("simtext").textContent='⚠️ המוצר "'+name+'" לא קיים במאגר, אבל יש מוצרים דומים. האם התכוונת ל:';
+ const O=$("simopts");O.textContent="";
+ sims.forEach(sim=>{const b=document.createElement("button");b.type="button";b.textContent=sim;
+  b.onclick=()=>{$("simdlg").style.display="none";simApprove=null;onPick(sim)};O.append(b)});
  $("simdlg").style.display="flex"}
 function add(name,qty,cat,img,skipSimilar){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
  const open=items.find(i=>i.name===name&&!i.done);
- if(!open&&!skipSimilar){const sim=findSimilar(name);
-  if(sim){showSimilar(name,sim,()=>{add(name,qty,cat,img,true);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"});return false}}
+ if(!open&&!skipSimilar){const sims=findSimilars(name);
+  if(sims.length){const clearForm=()=>{$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
+   showSimilar(name,sims,()=>{add(name,qty,cat,img,true);clearForm()},sim=>{add(sim,qty,cat,img,true);clearForm()});return false}}
  if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(img)open.img=img;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
  if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
