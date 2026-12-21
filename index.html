@@ -546,7 +546,7 @@ render();
  if(!db){$("mode").textContent="מצב מקומי – הרשימה לא משותפת";return}
  col=db.collection("items");hcol=db.collection("hist");
  hcol.onSnapshot(s=>{hist={};histFull={};s.docs.forEach(d=>{const x=d.data();hist[x.name]=x.last;histFull[x.name]=x});render()},()=>{});
- col.onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));items.forEach(i=>{if(i.name==='מקס'){i.name='פפסי מקס';i.cat='שתייה';save(i)}else if(!i.cat||i.cat==='אחר'){const c=catOf(i.name);if(c!=='אחר'){i.cat=c;save(i)}}});render();$("mode").textContent="🟢 משותף בזמן אמת עם כל בני הבית"},()=>{$("mode").textContent="שגיאת חיבור – נסו לרענן"});
+ col.onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));items.filter(i=>i.done&&i.t&&Date.now()-i.t>7*864e5).forEach(i=>col.doc(i.id).delete().catch(()=>{}));items=items.filter(i=>!(i.done&&i.t&&Date.now()-i.t>7*864e5));items.forEach(i=>{if(i.name==='מקס'){i.name='פפסי מקס';i.cat='שתייה';save(i)}else if(!i.cat||i.cat==='אחר'){const c=catOf(i.name);if(c!=='אחר'){i.cat=c;save(i)}}});render();$("mode").textContent="🟢 משותף בזמן אמת עם כל בני הבית"},()=>{$("mode").textContent="שגיאת חיבור – נסו לרענן"});
 })();
 </script>
 </body>
