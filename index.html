@@ -179,14 +179,14 @@ function showSimilar(name,sims,onApprove,onPick){simApprove=onApprove;$("simyes"
  sims.forEach(sim=>{const b=document.createElement("button");b.type="button";b.textContent=sim;
   b.onclick=()=>{$("simdlg").style.display="none";simApprove=null;onPick(sim)};O.append(b)});
  $("simdlg").style.display="flex"}
-function add(name,qty,cat,img,skipSimilar){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
+function add(name,qty,cat,img,skipSimilar,checkExists){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
  const open=items.find(i=>i.name===name&&!i.done);
- if(open&&!skipSimilar){simApprove=()=>{add(name,qty,cat,img,true);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
+ if(open&&(!skipSimilar||checkExists)){simApprove=()=>{add(name,qty,cat,img,true);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
   $("simtext").textContent='⚠️ המוצר "'+name+'" כבר קיים ברשימת ההזמנות'+(open.by?' (הוסיף/ה '+open.by+')':'')+', כמות נוכחית ×'+(open.qty||1)+'.';
   $("simopts").textContent="";$("simyes").textContent="הוסף עוד ×"+qty;$("simdlg").style.display="flex";return false}
  if(!open&&!skipSimilar){const sims=findSimilars(name);
   if(sims.length){const clearForm=()=>{$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
-   showSimilar(name,sims,()=>{add(name,qty,cat,img,true);clearForm()},sim=>{add(sim,qty,cat,img,true);clearForm()});return false}}
+   showSimilar(name,sims,()=>{add(name,qty,cat,img,true);clearForm()},sim=>{if(add(sim,qty,cat,img,true,true)!==false)clearForm()});return false}}
  if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(img)open.img=img;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
  if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
