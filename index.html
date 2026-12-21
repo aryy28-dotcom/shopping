@@ -70,7 +70,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 #overlay img{max-width:100%;max-height:80vh;border-radius:14px}
 #overlay div{color:#fff;font-size:17px;font-weight:600}
 #simdlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;align-items:center;justify-content:center;padding:20px}
-#simdlg .box{background:var(--card,#fff);border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#simdlg .simbox{background:var(--card);color:var(--tx);border-radius:16px;padding:20px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 #simdlg p{margin:0 0 16px;font-size:16px;line-height:1.5}
 #simdlg .btns{display:flex;gap:10px}
 #simdlg button{flex:1;padding:12px 8px;border-radius:12px;font-size:15px;font-weight:700;border:0;cursor:pointer}
@@ -98,7 +98,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 <div class="bar" id="mode"></div>
 </main>
 <div id="overlay"><img id="overlayimg" alt="תמונת מוצר"><div id="overlayname"></div></div>
-<div id="simdlg"><div class="box"><p id="simtext"></p><div id="simopts"></div><div class="btns"><button type="button" id="simyes">הוסף כפי שהוקלד</button><button type="button" id="simno">ביטול הבקשה</button></div></div></div>
+<div id="simdlg"><div class="simbox"><p id="simtext"></p><div id="simopts"></div><div class="btns"><button type="button" id="simyes">הוסף כפי שהוקלד</button><button type="button" id="simno">ביטול הבקשה</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
