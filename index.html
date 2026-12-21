@@ -165,8 +165,7 @@ function findSimilar(name){const t=normName(name);if(!t.length)return null;
 function add(name,qty,cat,img,skipSimilar){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
  const open=items.find(i=>i.name===name&&!i.done);
  if(!open&&!skipSimilar){const sim=findSimilar(name);
-  if(sim&&confirm('כבר קיים מוצר דומה: "'+sim+'"\nהאם אתה מתכוון ל"'+sim+'"?\n\nאישור = להוסיף את "'+sim+'"\nביטול = להוסיף כמוצר חדש: "'+name+'"')){
-   add(sim,qty,cat,img,true);return}}
+  if(sim&&!confirm('כבר קיים מוצר דומה: "'+sim+'"\nהאם אתה מתכוון ל"'+sim+'"?\n\nאישור = להוסיף את המוצר כמו שהוקלד: "'+name+'"\nביטול = לבטל את הבקשה, המוצר לא יתווסף'))return false}
  if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(img)open.img=img;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
  if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
@@ -271,7 +270,7 @@ $("photoclear").onclick=()=>{pendingImg='';$("preview").style.display="none"};
 ORDER.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;$("cat").append(o)});
 $("qplus").onclick=()=>{$("q").value=Math.min(99,(parseInt($("q").value)||1)+1)};
 $("qminus").onclick=()=>{$("q").value=Math.max(1,(parseInt($("q").value)||1)-1)};
-$("f").onsubmit=e=>{e.preventDefault();add($("t").value,$("q").value,$("cat").value,pendingImg);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
+$("f").onsubmit=e=>{e.preventDefault();if(add($("t").value,$("q").value,$("cat").value,pendingImg)!==false){$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"}};
 $("clr").onclick=()=>{items.filter(i=>i.done).forEach(i=>del(i.id))};
 $("mode").textContent="";
 renderWho();
