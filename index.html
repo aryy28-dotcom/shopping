@@ -5,6 +5,13 @@
 <title>רשימת קניות לבית</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%230b3d91%22/%3E%3Crect%20x%3D%2214%22%20y%3D%2230%22%20width%3D%2272%22%20height%3D%2234%22%20rx%3D%228%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2222%22%20y%3D%2256%22%20width%3D%2256%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23e01e26%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2254%22%20font-size%3D%2224%22%20font-weight%3D%22900%22%20text-anchor%3D%22middle%22%20fill%3D%22%230b3d91%22%20font-family%3D%22Arial%22%3E%D7%90%D7%95%D7%A9%D7%A8%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="רשימת קניות משותפת לבני הבית בעברית. מוסיפים מוצרים, מסמנים וי בזמן הקנייה, והמוצרים מסודרים לפי מחלקות בסופר. כוללת כפתורי הוספה מהירה למוצרים הקבועים. דומה לאפליקציות כמו Bring ו-AnyList.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b5fa6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="קונים באושר">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#faf8f4;--card:#fff;--tx:#1f2a24;--mut:#6b7670;--ac:#2f7d5b;--acs:#e3f1ea;--bd:#e5e1d8}
@@ -102,6 +109,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 <div id="progwrap"><div id="progbar"></div></div><div class="bar"><span id="cnt"></span><button class="ghost" id="clr">נקה נקנו</button></div>
 <details open><summary>⚡ קבועים – לחיצה מוסיפה לרשימה</summary><div id="staples"></div></details>
 <details><summary>🧾 בדיקה שבועית – מה חסר בבית?</summary><div id="weekly"></div></details>
+<button id="installbtn" class="ghost" style="display:none;margin:14px auto 0">📲 התקן כאפליקציה</button>
 <div class="bar" id="mode"></div>
 </main>
 <div id="overlay"><img id="overlayimg" alt="תמונת מוצר"><div id="overlayname"></div></div>
@@ -548,6 +556,12 @@ render();
  hcol.onSnapshot(s=>{hist={};histFull={};s.docs.forEach(d=>{const x=d.data();hist[x.name]=x.last;histFull[x.name]=x});render()},()=>{});
  col.onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));items.filter(i=>i.done&&i.t&&Date.now()-i.t>7*864e5).forEach(i=>col.doc(i.id).delete().catch(()=>{}));items=items.filter(i=>!(i.done&&i.t&&Date.now()-i.t>7*864e5));items.forEach(i=>{if(i.name==='מקס'){i.name='פפסי מקס';i.cat='שתייה';save(i)}else if(!i.cat||i.cat==='אחר'){const c=catOf(i.name);if(c!=='אחר'){i.cat=c;save(i)}}});render();$("mode").textContent="🟢 משותף בזמן אמת עם כל בני הבית"},()=>{$("mode").textContent="שגיאת חיבור – נסו לרענן"});
 })();
+</script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;document.getElementById('installbtn').style.display='block'});
+document.getElementById('installbtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;document.getElementById('installbtn').style.display='none'};
 </script>
 </body>
 </html>
