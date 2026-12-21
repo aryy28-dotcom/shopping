@@ -148,10 +148,23 @@ function add(name,qty,cat,img){name=name.trim();if(name==='מקס')name='פפס�
  const it={id:uid(),name,cat:cat||catOf(name),done:false,t:Date.now(),qty:qty,by:who,img:img||''};
  items.push(it);save(it);recordOrder(name,it.cat);render()}
 function changeQty(id,delta){const it=items.find(i=>i.id===id);if(!it)return;it.qty=Math.max(1,Math.min(99,(it.qty||1)+delta));save(it);render()}
+function migrateLearning(oldName,newName,cat){if(oldName===newName)return;const o=histFull[oldName];if(!o)return;
+ const n=histFull[newName]||{};
+ const wavg=(a,ac,b,bc)=>{if(a&&b)return Math.round((a*Math.max(ac-1,1)+b*Math.max(bc-1,1))/(Math.max(ac-1,1)+Math.max(bc-1,1)));return a||b||0};
+ const rec={name:newName,cat:cat||n.cat||o.cat||catOf(newName),
+  count:(n.count||0)+(o.count||0),ocount:(n.ocount||0)+(o.ocount||0),
+  avg:wavg(n.avg,n.count||0,o.avg,o.count||0),oavg:wavg(n.oavg,n.ocount||0,o.oavg,o.ocount||0),
+  bought:Math.max(n.bought||0,o.bought||0),olast:Math.max(n.olast||0,o.olast||0),last:Math.max(n.last||0,o.last||0,Date.now())};
+ histFull[newName]={...n,...rec};hist[newName]=rec.last;
+ if(hcol)hcol.doc(hid(newName)).set(rec,{merge:true}).catch(()=>{});
+ if(!STAPLES.includes(oldName)&&!HIST[oldName]){
+  const zero={name:oldName,count:0,ocount:0,avg:0,oavg:0};
+  histFull[oldName]={...o,...zero};
+  if(hcol)hcol.doc(hid(oldName)).set(zero,{merge:true}).catch(()=>{})}}
 function renameItem(i){const v=prompt("שנה שם מוצר",i.name);if(v===null)return;let name=v.trim();if(name==="מקס")name="פפסי מקס";if(!name||name===i.name)return;
  const dup=items.find(x=>x.id!==i.id&&x.name===name&&!x.done);
- if(dup){dup.qty=(dup.qty||1)+(i.qty||1);if(!dup.img&&i.img)dup.img=i.img;save(dup);del(i.id);return}
- i.name=name;const c=catOf(name);if(c!=="אחר")i.cat=c;save(i);render()}
+ if(dup){dup.qty=(dup.qty||1)+(i.qty||1);if(!dup.img&&i.img)dup.img=i.img;migrateLearning(i.name,name,dup.cat);save(dup);del(i.id);return}
+ const oldName=i.name;i.name=name;const c=catOf(name);if(c!=="אחר")i.cat=c;migrateLearning(oldName,name,i.cat);save(i);render()}
 function toggle(id){const it=items.find(i=>i.id===id);it.done=!it.done;save(it);if(it.done)learn(it);render()}
 function del(id){items=items.filter(i=>i.id!==id);if(col)col.doc(id).delete().catch(()=>{});render()}
 function render(){
@@ -211,7 +224,7 @@ function render(){
     c.title=iv?("מוזמן בערך כל "+iv.days+" ימים"+(iv.learned?" (נלמד מההזמנות שלכם)":" (מהיסטוריית הוואטסאפ)")):"";
     c.onclick=()=>add(x.n,1,x.n==="פפסי מקס"?"שתייה":x.cat);ww.append(c)}
    WK.append(ww)}}
- const dl=$("known");dl.textContent="";[...new Set([...STAPLES,...Object.keys(HIST),...Object.keys(histFull)])].forEach(n=>{const o=document.createElement("option");o.value=n;dl.append(o)})}
+ const dl=$("known");dl.textContent="";[...new Set([...STAPLES,...Object.keys(HIST),...Object.keys(histFull).filter(n=>(histFull[n].count||0)>0||(histFull[n].ocount||0)>0)])].forEach(n=>{const o=document.createElement("option");o.value=n;dl.append(o)})}
 let pendingImg='',photoTarget=null;
 function compressPhoto(file,cb){const url=URL.createObjectURL(file),im=new Image();
  im.onload=()=>{URL.revokeObjectURL(url);let w=im.width,h=im.height;const max=900,scale=Math.min(1,max/Math.max(w,h));w=Math.round(w*scale);h=Math.round(h*scale);
