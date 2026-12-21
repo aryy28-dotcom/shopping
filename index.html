@@ -161,8 +161,15 @@ function renderDue(){const D=$('due');D.textContent='';const r=dueList();if(!r.l
 function save(it){if(col){col.doc(it.id).set({name:it.name,cat:it.cat,done:!!it.done,t:it.t,qty:it.qty||1,by:it.by||'',img:it.img||''}).catch(()=>{})}}
 function stem(w){if(w.length>4&&/(ים|ות)$/.test(w))w=w.slice(0,-2);if(w.length>3&&/[הת]$/.test(w))w=w.slice(0,-1);return w}
 function normName(n){return n.replace(/['"׳״.,()\-]/g," ").split(/\s+/).filter(Boolean).map(stem)}
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 99;
+ const d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+ for(let j=0;j<=n;j++)d[0][j]=j;
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+  d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return d[m][n]}
 function findSimilars(name){const t=normName(name);if(!t.length)return null;
- const cand=new Set([...items.filter(i=>!i.done).map(i=>i.name),...STAPLES,...learnedNames(1),...Object.keys(HIST)]);
+ const cand=new Set([...items.filter(i=>!i.done).map(i=>i.name),...STAPLES,...learnedNames(1),...Object.keys(HIST),...Object.values(CATS).flat()]);
+ WEEKLY.forEach(([,groups])=>groups.forEach(([, ,names])=>names.forEach(n=>cand.add(n))));
  const found=[];
  for(const c of cand){if(c===name)continue;const ct=normName(c);if(!ct.length)continue;
   const shared=t.filter(x=>ct.includes(x)).length;
@@ -171,6 +178,11 @@ function findSimilars(name){const t=normName(name);if(!t.length)return null;
   if(!subset&&shared<2&&jac<0.5)continue;
   const score=(subset?2:0)+jac+(items.some(i=>i.name===c&&!i.done)?0.5:0);
   found.push([score,c])}
+ const joined=t.join(" ");
+ for(const c of cand){if(c===name||found.some(x=>x[1]===c))continue;
+  const cj=normName(c).join(" ");if(!cj)continue;
+  const dist=lev(joined,cj),maxDist=joined.length<=5?1:2;
+  if(dist<=maxDist)found.push([1.6-dist*0.3+(items.some(i=>i.name===c&&!i.done)?0.5:0),c])}
  return found.sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1])}
 let simApprove=null;
 function showSimilar(name,sims,onApprove,onPick){simApprove=onApprove;$("simyes").textContent="הוסף כפי שהוקלד";
