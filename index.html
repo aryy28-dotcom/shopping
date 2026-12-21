@@ -56,6 +56,9 @@ summary{cursor:pointer;font-weight:600;padding:8px 0}
 select{flex:1;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);min-width:0}
 input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;border:0;background:transparent;color:var(--tx);text-align:center}
 .meta{color:var(--mut);font-size:13px}
+.urgbtn{background:none;font-size:17px;padding:0 2px;opacity:.35;flex:none}
+.urgbtn.on{opacity:1}
+.urgtag{color:#c0392b;font-weight:800}
 .editbtn{background:var(--acs);color:var(--ac);width:34px;height:34px;padding:0;border-radius:9px;font-size:16px;flex:none}
 .qtyctl{display:flex;align-items:center;gap:4px;margin-inline-start:auto;direction:ltr}
 .qtyctl button{background:var(--acs);color:var(--ac);width:30px;height:30px;padding:0;border-radius:9px;font-size:18px;line-height:1}
@@ -392,23 +395,24 @@ function showSimilar(name,sims,onApprove,onPick,customText){simApprove=onApprove
    m.textContent='🔀 זה אותו מוצר? מזג כפילויות: '+g.variants.join(' + ')+' ← '+g.name;
    m.onclick=()=>{mergeDuplicates(g.name,g.variants);$("simdlg").style.display="none";simApprove=null;onPick(g.name)};O.append(m)}});
  $("simdlg").style.display="flex"}
-function add(name,qty,cat,img,skipSimilar,checkExists){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
+const isUrg=i=>!!(i.by&&i.by.endsWith(' 🔥'));
+function add(name,qty,cat,img,skipSimilar,checkExists,urgent){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
  const open=items.find(i=>i.name===name&&!i.done);
  if(!skipSimilar&&AMBIG[name]){const clearForm=()=>{$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
   showSimilar(name,AMBIG[name].map(v=>({name:v,variants:[v]})),
-   ()=>{add(name,qty,cat,img,true);clearForm()},
-   sim=>{if(add(sim,qty,cat,img,true,true)!==false)clearForm()},
+   ()=>{add(name,qty,cat,img,true,false,urgent);clearForm()},
+   sim=>{if(add(sim,qty,cat,img,true,true,urgent)!==false)clearForm()},
    '🤔 "'+name+'" יכול להיות כמה דברים. למה אתה מתכוון?');return false}
- if(open&&(!skipSimilar||checkExists)){simApprove=()=>{add(name,qty,cat,img,true);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
+ if(open&&(!skipSimilar||checkExists)){simApprove=()=>{add(name,qty,cat,img,true,false,urgent);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
   $("simtext").textContent='⚠️ המוצר "'+name+'" כבר קיים ברשימת ההזמנות'+(open.by?' (הוסיף/ה '+open.by+')':'')+', כמות נוכחית ×'+(open.qty||1)+'.';
   $("simopts").textContent="";$("simyes").textContent="הוסף עוד ×"+qty;$("simdlg").style.display="flex";return false}
  if(!open&&!skipSimilar){const sims=findSimilars(name);
   if(sims.length){const clearForm=()=>{$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
-   showSimilar(name,sims,()=>{add(name,qty,cat,img,true);clearForm()},sim=>{if(add(sim,qty,cat,img,true,true)!==false)clearForm()});return false}}
- if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(img)open.img=img;save(open);mark(name);render();return}
+   showSimilar(name,sims,()=>{add(name,qty,cat,img,true,false,urgent);clearForm()},sim=>{if(add(sim,qty,cat,img,true,true,urgent)!==false)clearForm()});return false}}
+ if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(urgent&&!isUrg(open))open.by=(open.by||who)+' 🔥';if(img)open.img=img;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
- if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
- const it={id:uid(),name,cat:cat||catOf(name),done:false,t:Date.now(),qty:qty,by:who,img:img||''};
+ if(done){done.done=false;done.qty=qty;done.by=who+(urgent?' 🔥':'');done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
+ const it={id:uid(),name,cat:cat||catOf(name),done:false,t:Date.now(),qty:qty,by:who+(urgent?' 🔥':''),img:img||''};
  items.push(it);save(it);recordOrder(name,it.cat);render()}
 function changeQty(id,delta){const it=items.find(i=>i.id===id);if(!it)return;it.qty=Math.max(1,Math.min(99,(it.qty||1)+delta));save(it);render()}
 function migrateLearning(oldName,newName,cat){if(oldName===newName)return;const o=histFull[oldName];if(!o)return;
@@ -440,7 +444,7 @@ function render(){
  const L=$("list");L.textContent="";
  if(!items.length){const e=document.createElement("div");e.className="empty";e.textContent="הרשימה ריקה 🎉";L.append(e)}
  for(const c of ORDER){
-  const g=items.filter(i=>i.cat===c).sort((a,b)=>a.done-b.done||a.t-b.t);if(!g.length)continue;
+  const g=items.filter(i=>i.cat===c).sort((a,b)=>a.done-b.done||isUrg(b)-isUrg(a)||a.t-b.t);if(!g.length)continue;
   const s=document.createElement("section");s.className="cat";
   const h=document.createElement("h2");h.textContent=c;s.append(h);
   for(const i of g){
@@ -448,7 +452,7 @@ function render(){
    const b=document.createElement("span");b.className="box";b.textContent=i.done?"✓":"";
    const n=document.createElement("span");n.textContent=i.name;
    const eb=document.createElement("button");eb.className="editbtn";eb.textContent="✎";eb.title="שנה שם מוצר";eb.setAttribute("aria-label","שנה שם מוצר");eb.onclick=e=>{e.stopPropagation();renameItem(i)};
-   const meta=document.createElement("span");meta.className="meta";meta.textContent=[i.by?('הוסיף/ה '+i.by):'',fmtTime(i.t)].filter(Boolean).join(' · ');
+   const meta=document.createElement("span");meta.className="meta";meta.textContent=[isUrg(i)?'🔥 דחוף':'',i.by?('הוסיף/ה '+i.by.replace(/ 🔥$/,'')):'',fmtTime(i.t)].filter(Boolean).join(' · ');if(isUrg(i))meta.classList.add('urgtag');
    let thumb=null;
    if(i.img){thumb=document.createElement("img");thumb.className="thumb";thumb.src=i.img;thumb.alt=i.name;thumb.onclick=e=>{e.stopPropagation();showPhoto(i)}}
    const qc=document.createElement("span");qc.className="qtyctl";
@@ -458,7 +462,8 @@ function render(){
    qc.append(minus,qv,plus);
    const x=document.createElement("button");x.className="x";x.textContent="×";x.setAttribute("aria-label","מחק");
    x.onclick=e=>{e.stopPropagation();del(i.id)};
-   r.onclick=()=>toggle(i.id);r.append(b);if(thumb)r.append(thumb);const wrap=document.createElement("span");wrap.className="nmwrap";wrap.append(n,meta);r.append(wrap,eb,qc,x);s.append(r)}
+   r.onclick=()=>toggle(i.id);r.append(b);if(thumb)r.append(thumb);const ub=document.createElement("button");ub.className="urgbtn"+(isUrg(i)?" on":"");ub.textContent="🔥";ub.title="סמן כדחוף";ub.setAttribute("aria-label","סמן כדחוף");ub.onclick=e=>{e.stopPropagation();i.by=isUrg(i)?i.by.replace(/ 🔥$/,''):(i.by||who||'')+' 🔥';save(i);render()};
+   const wrap=document.createElement("span");wrap.className="nmwrap";wrap.append(n,meta);r.append(wrap,ub,eb,qc,x);s.append(r)}
   L.append(s)}
  renderDue();
  const open=items.filter(i=>!i.done).length;
