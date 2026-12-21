@@ -173,7 +173,7 @@ function findSimilars(name){const t=normName(name);if(!t.length)return null;
   found.push([score,c])}
  return found.sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1])}
 let simApprove=null;
-function showSimilar(name,sims,onApprove,onPick){simApprove=onApprove;
+function showSimilar(name,sims,onApprove,onPick){simApprove=onApprove;$("simyes").textContent="הוסף כפי שהוקלד";
  $("simtext").textContent='⚠️ המוצר "'+name+'" לא קיים במאגר, אבל יש מוצרים דומים. האם התכוונת ל:';
  const O=$("simopts");O.textContent="";
  sims.forEach(sim=>{const b=document.createElement("button");b.type="button";b.textContent=sim;
@@ -181,6 +181,9 @@ function showSimilar(name,sims,onApprove,onPick){simApprove=onApprove;
  $("simdlg").style.display="flex"}
 function add(name,qty,cat,img,skipSimilar){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
  const open=items.find(i=>i.name===name&&!i.done);
+ if(open&&!skipSimilar){simApprove=()=>{add(name,qty,cat,img,true);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
+  $("simtext").textContent='⚠️ המוצר "'+name+'" כבר קיים ברשימת ההזמנות'+(open.by?' (הוסיף/ה '+open.by+')':'')+', כמות נוכחית ×'+(open.qty||1)+'.';
+  $("simopts").textContent="";$("simyes").textContent="הוסף עוד ×"+qty;$("simdlg").style.display="flex";return false}
  if(!open&&!skipSimilar){const sims=findSimilars(name);
   if(sims.length){const clearForm=()=>{$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
    showSimilar(name,sims,()=>{add(name,qty,cat,img,true);clearForm()},sim=>{add(sim,qty,cat,img,true);clearForm()});return false}}
