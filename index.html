@@ -149,8 +149,23 @@ function dueList(){const now=Date.now(),r=[],seen={};
 function renderDue(){const D=$('due');D.textContent='';const r=dueList();if(!r.length)return;const w=document.createElement('div');w.className='due';const h=document.createElement('h3');h.textContent='💡 הצעות – לפי מה שאתם קונים הכי הרבה';w.append(h);
  for(const x of r){const row=document.createElement('div');row.className='dr';const nm=document.createElement('span');nm.className='nm';nm.textContent=x.n;const s=document.createElement('small');s.textContent=(x.ratio>=0.9?'בדרך כלל כל ':'קונים כל ')+dur(x.m)+' · '+(x.since===0?'סומן היום':'עברו '+dur(x.since));const a=document.createElement('button');a.textContent='הוסף';a.onclick=()=>add(x.n);const z=document.createElement('button');z.className='sn';z.textContent='יש לנו';z.title='יש בבית, תזכיר מאוחר יותר';z.onclick=()=>{mark(x.n);render()};row.append(nm,s,a,z);w.append(row)}D.append(w)}
 function save(it){if(col){col.doc(it.id).set({name:it.name,cat:it.cat,done:!!it.done,t:it.t,qty:it.qty||1,by:it.by||'',img:it.img||''}).catch(()=>{})}}
-function add(name,qty,cat,img){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
+function normName(n){return n.replace(/['"׳״.,()\-]/g," ").split(/\s+/).filter(Boolean)}
+function findSimilar(name){const t=normName(name);if(!t.length)return null;
+ const cand=new Set([...items.filter(i=>!i.done).map(i=>i.name),...STAPLES,...learnedNames(1),...Object.keys(HIST)]);
+ let best=null,bestScore=0;
+ for(const c of cand){if(c===name)continue;const ct=normName(c);if(!ct.length)continue;
+  const shared=t.filter(x=>ct.includes(x)).length;
+  const subset=shared===Math.min(t.length,ct.length);
+  const jac=shared/(t.length+ct.length-shared);
+  if(!subset&&shared<2&&jac<0.5)continue;
+  const score=(subset?2:0)+jac+(items.some(i=>i.name===c&&!i.done)?0.5:0);
+  if(score>bestScore){bestScore=score;best=c}}
+ return best}
+function add(name,qty,cat,img,skipSimilar){name=name.trim();if(name==='מקס')name='פפסי מקס';if(!name&&img)name='מוצר מהתמונה';if(!name)return;qty=Math.max(1,Math.min(99,parseInt(qty)||1));ensureWho();
  const open=items.find(i=>i.name===name&&!i.done);
+ if(!open&&!skipSimilar&&!STAPLES.includes(name)&&!HIST[name]&&!(histFull[name]&&(histFull[name].count||histFull[name].ocount))){const sim=findSimilar(name);
+  if(sim&&confirm('כבר קיים מוצר דומה: "'+sim+'"\nהאם אתה מתכוון ל"'+sim+'"?\n\nאישור = להוסיף את "'+sim+'"\nביטול = להוסיף כמוצר חדש: "'+name+'"')){
+   add(sim,qty,cat,img,true);return}}
  if(open){open.qty=(open.qty||1)+qty;if(!open.by)open.by=who;if(img)open.img=img;save(open);mark(name);render();return}
  const done=items.find(i=>i.name===name&&i.done);
  if(done){done.done=false;done.qty=qty;done.by=who;done.t=Date.now();if(cat)done.cat=cat;if(img)done.img=img;save(done);recordOrder(name,done.cat);render();return}
