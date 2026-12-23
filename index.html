@@ -171,8 +171,9 @@ let who='';try{who=localStorage.getItem('who')||''}catch(e){}
 try{if(new URLSearchParams(location.search).get('admin')==='1')localStorage.setItem('hs_admin','1')}catch(e){}
 let isAdmin=false;try{isAdmin=localStorage.getItem('hs_admin')==='1'}catch(e){}
 function renderWho(){const W=$('who');W.textContent='';const s=document.createElement('span');s.textContent=who?('👤 '+who):'👤 מי מוסיף?';const b=document.createElement('button');b.textContent=who?'שנה שם':'הזן שם';b.onclick=()=>{const n=(prompt('מה השם שלך? ככה נדע מי הוסיף כל מוצר',who)||'').trim();if(n){who=n;try{localStorage.setItem('who',who)}catch(e){}renderWho()}};W.append(s,b);if(isAdmin){const on=items.some(i=>i.name===SHOP_NOW);const sb=document.createElement('button');sb.textContent=on?'🛒 סיימתי לקנות':'🛒 אני בקניות עכשיו';sb.style.cssText='background:#e65100;color:#fff;border:0;border-radius:999px;padding:7px 14px;font-weight:800';sb.onclick=toggleShopping;W.append(sb)}}
-const SHOP_NOW='__shopping_now__';
-function toggleShopping(){const ex=items.find(i=>i.name===SHOP_NOW);if(ex){del(ex.id);return}const it={id:'sn'+Date.now(),name:SHOP_NOW,cat:'אחר',done:false,t:Date.now(),qty:1,by:who,img:''};items.push(it);save(it);render()}
+const SHOP_NOW='__shopping_now__';const NTFY_TOPIC='hershkop-shop-9qwrzek8';
+function pushNotify(){try{fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title:'הקניה מתבצעת ברגעים אלו 🛒',message:(who||'אריה')+' בקניות עכשיו – זה הזמן להוסיף דברים אחרונים לרשימה',click:'https://aryy28-dotcom.github.io/shopping/',tags:['shopping_cart'],priority:4})}).catch(()=>{})}catch(e){}}
+function toggleShopping(){const ex=items.find(i=>i.name===SHOP_NOW);if(ex){del(ex.id);return}const it={id:'sn'+Date.now(),name:SHOP_NOW,cat:'אחר',done:false,t:Date.now(),qty:1,by:who,img:''};items.push(it);save(it);pushNotify();render()}
 function ensureWho(){if(!who){const n=(prompt('מה השם שלך? ככה נדע מי הוסיף כל מוצר','')||'').trim();if(n){who=n;try{localStorage.setItem('who',who)}catch(e){}renderWho()}}return who}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function hid(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))|0;return 'h'+(h>>>0).toString(36)}
