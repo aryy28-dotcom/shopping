@@ -118,7 +118,7 @@ input[type=number]{width:44px;font:inherit;font-weight:700;padding:8px 2px;borde
 </form>
 <div id="due"></div><div id="list"></div>
 <div id="progwrap"><div id="progbar"></div></div><div class="bar"><span id="cnt"></span><button class="ghost" id="clr">נקה נקנו</button></div>
-<details open><summary>⚡ קבועים – לחיצה מוסיפה לרשימה</summary><div id="staples"></div></details>
+<details><summary>⚡ קבועים – לחיצה מוסיפה לרשימה</summary><div id="staples"></div></details>
 <details><summary>🧾 בדיקה שבועית – מה חסר בבית?</summary><div id="weekly"></div></details>
 <button id="installbtn" class="ghost" style="display:none;margin:14px auto 0">📲 התקן כאפליקציה</button>
 <div class="bar" id="mode"></div>
@@ -198,8 +198,8 @@ function learnedNames(min){return Object.keys(histFull).filter(n=>(histFull[n].c
 function dur(d){return d<21?d+' ימים':'כ-'+Math.round(d/7)+' שבועות'}
 const dueDismissed={};
 function dueList(){const now=Date.now(),r=[],seen={};
- for(const n in HIST){const h=HIST[n];seen[n]=1;if(dueDismissed[n])continue;if(items.some(i=>i.name===n&&!i.done))continue;const iv=intervalOf(n),m=iv?iv.days:h.m,last=Math.max(new Date(h.l).getTime(),hist[n]||0),since=Math.floor((now-last)/864e5),ratio=since/m;if(ratio<0.85)continue;r.push({n,since,m:m,ratio,score:ratio})}
- for(const n in histFull){const h=histFull[n];if(seen[n]||dueDismissed[n])continue;const iv=intervalOf(n);if(!iv||!iv.learned)continue;if(items.some(i=>i.name===n&&!i.done))continue;const last=Math.max(h.bought||0,h.olast||0);if(!last)continue;const since=Math.floor((now-last)/864e5),ratio=since/iv.days;if(ratio<0.85)continue;r.push({n,since,m:iv.days,ratio,score:ratio})}
+ for(const n in HIST){const h=HIST[n];seen[n]=1;if(dueDismissed[n])continue;if(items.some(i=>i.name===n&&!i.done))continue;const iv=intervalOf(n),m=iv?iv.days:h.m,last=Math.max(new Date(h.l).getTime(),hist[n]||0),since=Math.floor((now-last)/864e5),ratio=since/m;if(ratio<0.6||since<2)continue;r.push({n,since,m:m,ratio,score:ratio})}
+ for(const n in histFull){const h=histFull[n];if(seen[n]||dueDismissed[n])continue;const iv=intervalOf(n);if(!iv||!iv.learned)continue;if(items.some(i=>i.name===n&&!i.done))continue;const last=Math.max(h.bought||0,h.olast||0);if(!last)continue;const since=Math.floor((now-last)/864e5),ratio=since/iv.days;if(ratio<0.6||since<2)continue;r.push({n,since,m:iv.days,ratio,score:ratio})}
  return r.sort((a,b)=>b.score-a.score).slice(0,6)}
 function renderDue(){const D=$('due');D.textContent='';const r=dueList();if(!r.length)return;const w=document.createElement('div');w.className='due';const h=document.createElement('h3');h.textContent='💡 הצעות – דברים שלא נקנו מזמן';w.append(h);
  for(const x of r){const row=document.createElement('div');row.className='dr';const nm=document.createElement('span');nm.className='nm';nm.textContent=x.n;const s=document.createElement('small');s.textContent=(x.ratio>=0.9?'בדרך כלל כל ':'קונים כל ')+dur(x.m)+' · '+(x.since===0?'סומן היום':'עברו '+dur(x.since));const a=document.createElement('button');a.textContent='הוסף';a.onclick=()=>add(x.n,1,'','',true);const z=document.createElement('button');z.className='sn';z.textContent='יש לנו';z.title='יש בבית, תזכיר מאוחר יותר';z.onclick=()=>{dueDismissed[x.n]=1;mark(x.n);render()};row.append(nm,s,a,z);w.append(row)}D.append(w)}
