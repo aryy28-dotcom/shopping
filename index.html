@@ -188,7 +188,9 @@ function findSimilars(name){const t=normName(name);if(!t.length)return null;
  const cand=new Set([...items.filter(i=>!i.done).map(i=>i.name),...STAPLES,...learnedNames(1),...Object.keys(HIST),...Object.values(CATS).flat()]);
  WEEKLY.forEach(([,groups])=>groups.forEach(([, ,names])=>names.forEach(n=>cand.add(n))));
  Object.entries(AMBIG).forEach(([k,vs])=>{cand.add(k);vs.forEach(v=>cand.add(v))});
- for(const n of [...cand]){const h=histFull[n];if(h&&!(h.count||h.ocount)&&!STAPLES.includes(n))cand.delete(n)}
+ const staticNames=new Set([...STAPLES,...Object.values(CATS).flat(),...Object.keys(AMBIG),...Object.values(AMBIG).flat()]);
+ WEEKLY.forEach(([,groups])=>groups.forEach(([, ,names])=>names.forEach(n=>staticNames.add(n))));
+ for(const n of [...cand]){const h=histFull[n];if(h&&!(h.count||h.ocount)&&!staticNames.has(n))cand.delete(n)}
  const found=[];
  for(const c of cand){if(c===name)continue;const ct=normName(c);if(!ct.length)continue;
   const shared=t.filter(x=>ct.includes(x)).length;
