@@ -490,7 +490,7 @@ function makeRow(i){
    const b=document.createElement("span");b.className="box";b.textContent=i.done?"✓":"";
    const n=document.createElement("span");n.textContent=i.name;
    const eb=document.createElement("button");eb.className="editbtn";eb.textContent="✎";eb.title="שנה שם מוצר";eb.setAttribute("aria-label","שנה שם מוצר");eb.onclick=e=>{e.stopPropagation();renameItem(i)};
-   const meta=document.createElement("span");meta.className="meta";meta.textContent=[isUrg(i)&&!i.done?'🔥 דחוף':'',isOut(i)&&!i.done?'🚫 אזל בסופר':'',i.by?('הוסיף/ה '+i.by.replace(/ 🔥/g,'').replace(/ 🚫/g,'')):'',(i.done?'נקנה ':'')+fmtTime(i.t)].filter(Boolean).join(' · ');if(isUrg(i)||isOut(i))meta.classList.add('urgtag');
+   const meta=document.createElement("span");meta.className="meta";const tags=[isUrg(i)&&!i.done?'🔥 דחוף':'',isOut(i)&&!i.done?'🚫 אזל בסופר':''].filter(Boolean).join(' · ');if(tags){const tg=document.createElement("span");tg.className="urgtag";tg.textContent=tags;meta.append(tg)}const rest=[(!i.done&&i.by)?('הוסיף/ה '+i.by.replace(/ 🔥/g,'').replace(/ 🚫/g,'')):'',(i.done?'נקנה ':'')+fmtTime(i.t)].filter(Boolean).join(' · ');if(rest)meta.append(document.createTextNode((tags?' · ':'')+rest));
    let thumb=null;
    if(i.img){thumb=document.createElement("img");thumb.className="thumb";thumb.src=i.img;thumb.alt=i.name;thumb.onclick=e=>{e.stopPropagation();showPhoto(i)}}
    const qc=document.createElement("span");qc.className="qtyctl";
