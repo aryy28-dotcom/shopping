@@ -501,7 +501,7 @@ function makeRow(i){
    const x=document.createElement("button");x.className="x";x.textContent="×";x.setAttribute("aria-label","מחק");
    x.onclick=e=>{e.stopPropagation();del(i.id)};
    r.onclick=()=>toggle(i.id);r.append(b);if(thumb)r.append(thumb);const ub=document.createElement("button");ub.className="urgbtn"+(isUrg(i)?" on":"");ub.textContent="🔥";ub.title="סמן כדחוף";ub.setAttribute("aria-label","סמן כדחוף");ub.onclick=e=>{e.stopPropagation();i.by=isUrg(i)?i.by.replace(/ 🔥/g,''):(i.by||who||'')+' 🔥';save(i);render()};const ob=document.createElement("button");ob.className="urgbtn"+(isOut(i)?" on":"");ob.textContent="🚫";ob.title="אזל בסופר";ob.setAttribute("aria-label","אזל בסופר");ob.onclick=e=>{e.stopPropagation();i.by=isOut(i)?i.by.replace(/ 🚫/g,''):(i.by||who||'')+' 🚫';save(i);render()};
-   const wrap=document.createElement("span");wrap.className="nmwrap";wrap.append(n,meta);r.append(wrap,ub,ob,eb,qc,x);return r}
+   const wrap=document.createElement("span");wrap.className="nmwrap";wrap.append(n,meta);if(i.done)r.append(wrap,qc,x);else r.append(wrap,ub,ob,eb,qc,x);return r}
 function render(){
  const sn=items.find(i=>i.name===SHOP_NOW&&Date.now()-i.t<3*36e5);const SN=$("shopnow");if(sn){SN.style.display="block";SN.textContent="🛒 הקניה מתבצעת ברגעים אלו! זה הזמן להוסיף דברים אחרונים לרשימה"}else SN.style.display="none";renderWho();
  const L=$("list");L.textContent="";
