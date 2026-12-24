@@ -47,7 +47,7 @@ button.ghost{background:var(--acs);color:var(--ac);padding:10px 14px}
 .cat{background:var(--card);border:1px solid var(--bd);border-radius:14px;margin:10px 0;overflow:hidden}
 .cat h2{font-size:14px;margin:0;padding:9px 14px;color:var(--mut);background:var(--acs)}
 .it{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 10px;border-top:1px solid var(--bd);cursor:pointer}
-.nmwrap{flex:1;min-width:0}.it .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px}.nmwrap{display:flex;flex-direction:column;gap:2px}
+.nmwrap{flex:1;min-width:0}.it .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px;font-weight:700}.nmwrap{display:flex;flex-direction:column;gap:2px}
 .nmwrap .meta{font-size:12px}
 .it:first-of-type{border-top:0}
 .box{width:24px;height:24px;border:2px solid var(--ac);border-radius:7px;flex:none;display:grid;place-items:center;color:#fff;font-size:16px}
@@ -488,7 +488,7 @@ function makeRow(i){
 
    const r=document.createElement("div");r.className="it"+(i.done?" done":"");
    const b=document.createElement("span");b.className="box";b.textContent=i.done?"✓":"";
-   const n=document.createElement("span");n.textContent=i.name;
+   const n=document.createElement("span");n.className="nm";n.textContent=i.name;
    const eb=document.createElement("button");eb.className="editbtn";eb.textContent="✎";eb.title="שנה שם מוצר";eb.setAttribute("aria-label","שנה שם מוצר");eb.onclick=e=>{e.stopPropagation();renameItem(i)};
    const meta=document.createElement("span");meta.className="meta";const tags=[isUrg(i)&&!i.done?'🔥 דחוף':'',isOut(i)&&!i.done?'🚫 אזל בסופר':''].filter(Boolean).join(' · ');if(tags){const tg=document.createElement("span");tg.className="urgtag";tg.textContent=tags;meta.append(tg)}const rest=[(!i.done&&i.by)?('הוסיף/ה '+byClean(i)):'',(i.done?'נקנה ':'')+fmtTime(i.t)].filter(Boolean).join(' · ');if(rest)meta.append(document.createTextNode((tags?' · ':'')+rest));
    let thumb=null;
