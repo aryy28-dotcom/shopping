@@ -443,7 +443,7 @@ function add(name,qty,cat,img,skipSimilar,checkExists,urgent,askP){name=name.tri
  const open=items.find(i=>i.name===name&&!i.done);
  if(!skipSimilar&&AMBIG[name]){const clearForm=()=>{$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
   showSimilar(name,AMBIG[name].map(v=>({name:v,variants:[v]})),
-   ()=>{add(name,qty,cat,img,true,false,urgent,askP);clearForm()},
+   ()=>{if(add(name,qty,cat,img,true,true,urgent,askP)!==false)clearForm()},
    sim=>{if(add(sim,qty,cat,img,true,true,urgent,askP)!==false)clearForm()},
    '🤔 "'+name+'" יכול להיות כמה דברים. למה אתה מתכוון?');return false}
  if(open&&(!skipSimilar||checkExists)){simApprove=()=>{add(name,qty,cat,img,true,false,urgent,askP);$("t").value="";$("q").value="1";$("cat").value="";pendingImg='';$("preview").style.display="none"};
