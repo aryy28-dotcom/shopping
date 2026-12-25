@@ -505,7 +505,7 @@ function makeRow(i){
    const wrap=document.createElement("span");wrap.className="nmwrap";wrap.append(meta);const nt=noteOf(i);if(nt||isAdmin){const nd=document.createElement("div");nd.className="meta";nd.style.cssText="color:#8b5a2b;position:absolute;left:14px;bottom:3px;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px";nd.textContent=nt?('📝 '+nt):'📝 הוסף הערה';if(isAdmin){nd.style.cursor="pointer";nd.title="ערוך הערה";nd.onclick=e=>{e.stopPropagation();const v=prompt('הערה למוצר '+i.name,nt);if(v===null)return;i.by=byClean(i)+(isUrg(i)?' 🔥':'')+(isOut(i)?' 🚫':'')+(v.trim()?' 📝'+v.trim():'');save(i);render()}}r.append(nd)}if(i.done)r.append(wrap,qc,x);else r.append(wrap,ub,ob,eb,qc,x);r.insertBefore(n,r.firstChild);return r}
 function render(){
  const sn=items.find(i=>i.name===SHOP_NOW&&Date.now()-i.t<3*36e5);const SN=$("shopnow");if(sn){SN.style.display="block";SN.textContent="🛒 הקניה מתבצעת ברגעים אלו! זה הזמן להוסיף דברים אחרונים לרשימה"}else SN.style.display="none";renderWho();
- const L=$("list");L.textContent="";
+ const L=$("list");L.textContent="";const openN=items.filter(i=>!i.done&&i.name!==SHOP_NOW).length;const th=document.createElement("div");th.style.cssText="font-weight:800;font-size:17px;margin:14px 2px 4px";th.textContent="🛒 ממתינים לקנייה: "+openN+" מוצרים";L.append(th);
  if(!items.some(i=>!i.done&&i.name!==SHOP_NOW)){const e=document.createElement("div");e.className="empty";e.textContent=items.length?"הכול נקנה 🎉":"הרשימה ריקה 🎉";L.append(e)}
  for(const c of ORDER){
   const g=items.filter(i=>i.cat===c&&!i.done&&i.name!==SHOP_NOW).sort((a,b)=>isUrg(b)-isUrg(a)||a.t-b.t);if(!g.length)continue;
