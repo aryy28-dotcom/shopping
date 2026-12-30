@@ -593,7 +593,7 @@ renderWho();
 render();
 (function(){
  const CFG={apiKey:"AIzaSyBaCeGbZ9lJYIfLb4F4qxbOZfYEDbY2cWc",authDomain:"shopping-25ed8.firebaseapp.com",projectId:"shopping-25ed8",storageBucket:"shopping-25ed8.firebasestorage.app",messagingSenderId:"936576886363",appId:"1:936576886363:web:546d56f67e63800857c17e"};
- try{firebase.initializeApp(CFG);db=firebase.firestore();firebase.auth().onAuthStateChanged(u=>{window.authUser=u;if(u&&u.displayName){who=u.displayName.split(' ')[0];try{localStorage.setItem('who',who)}catch(e){}}renderWho()})}catch(e){db=null}
+ try{firebase.initializeApp(CFG);db=firebase.firestore();try{if('Notification' in window&&Notification.permission==='granted'){const m=firebase.messaging();m.onMessage(payload=>{const n=payload.notification||{};navigator.serviceWorker.getRegistration().then(r=>{if(r)r.showNotification(n.title||'Hershkop Shop',{body:n.body||'',icon:'icon-192.png'});else new Notification(n.title||'Hershkop Shop',{body:n.body||''})})})}}catch(e){} firebase.auth().onAuthStateChanged(u=>{window.authUser=u;if(u&&u.displayName){who=u.displayName.split(' ')[0];try{localStorage.setItem('who',who)}catch(e){}}renderWho()})}catch(e){db=null}
  if(!db){$("mode").textContent="מצב מקומי – הרשימה לא משותפת";return}
  col=db.collection("items");hcol=db.collection("hist");
  hcol.onSnapshot(s=>{hist={};histFull={};s.docs.forEach(d=>{const x=d.data();hist[x.name]=x.last;histFull[x.name]=x});render()},()=>{});
