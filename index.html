@@ -670,5 +670,5 @@ new MutationObserver(apply).observe(root,{attributes:true,attributeFilter:['data
 mq.addEventListener('change',apply);apply();
 })();
 </script>
-</body>
+<style id="menu-css">#who button{display:none}#who.open button{display:inline-block}#who #menubtn{display:inline-block;background:var(--acs);color:var(--ac);border-radius:999px;padding:6px 14px;font-weight:800}#themeTab{display:none}body.menuopen #themeTab{display:block}</style><script>(function(){function add(){const W=document.getElementById('who');if(!W||document.getElementById('menubtn'))return;const b=document.createElement('button');b.id='menubtn';b.textContent='☰ תפריט';b.onclick=()=>{W.classList.toggle('open');document.body.classList.toggle('menuopen',W.classList.contains('open'));b.textContent=W.classList.contains('open')?'✕ סגור תפריט':'☰ תפריט'};W.prepend(b)}new MutationObserver(add).observe(document.body,{childList:true,subtree:true});add()})();</script></body>
 </html>
