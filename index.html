@@ -617,5 +617,58 @@ history.pushState({hs:1},'');let armed=false;const arm=()=>{if(armed)return;arme
 let exitOk=false;
 window.addEventListener('popstate',()=>{if(exitOk)return;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:101;padding:16px';const box=document.createElement('div');box.style.cssText='background:var(--card);color:var(--tx);border-radius:20px;padding:20px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)';const h=document.createElement('div');h.style.cssText='font-size:17px;font-weight:700;margin-bottom:16px';h.textContent='האם אתה בטוח שברצונך לצאת?';box.append(h);const row=document.createElement('div');row.style.cssText='display:flex;gap:8px';const yes=document.createElement('button');yes.textContent='כן, צא';yes.style.cssText='flex:1;padding:12px;border-radius:14px;border:0;background:#dc2626;color:#fff;font-weight:800';yes.onclick=()=>{exitOk=true;d.remove();history.back()};const no=document.createElement('button');no.textContent='ביטול';no.style.cssText='flex:1;padding:12px;border-radius:14px;border:0;background:var(--acs);color:var(--ac);font-weight:800';no.onclick=()=>{d.remove();history.pushState({hs:1},'')};row.append(yes,no);box.append(row);d.append(box);document.body.append(d)});
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style id="themes-css">
+body,:root[data-theme] body{background:var(--bg);font-family:Rubik,system-ui,Arial,sans-serif}
+button,input,select{font-family:inherit}
+.hero{background:var(--hero);border-radius:28px;box-shadow:0 14px 30px -14px rgba(0,0,0,.5);padding:16px}
+.logoimg{border-width:2px;border-radius:18px}
+.add{border:1px solid var(--bd);border-radius:24px;padding:14px;box-shadow:0 10px 28px -16px rgba(0,0,0,.35)!important}
+input[type=text]{border:2px solid transparent;background:var(--bg);border-radius:16px}
+input[type=text]:focus{border-color:var(--ac);outline:0}
+.add button[type=submit],.due .dr button:first-of-type,.it.done .box{background:var(--ac);color:var(--btn)}
+.who button,.due .dr .sn,.stepper button{background:var(--acs)!important;color:var(--ac)!important;border-radius:999px!important}
+.cat{border:1px solid var(--bd);border-radius:22px;margin:14px 0}
+.cat h2{background:var(--acs);color:var(--ac);font-weight:800}
+.it{padding:14px;gap:8px}.box{border-radius:50%;width:28px;height:28px}.it .nm{font-size:18px}
+.due,:root[data-theme="dark"] .due{background:var(--card);border:1px solid var(--bd);border-radius:22px}
+.due h3,:root[data-theme="dark"] .due h3{color:var(--ac)}
+details{background:var(--card);border-radius:18px;padding:4px 14px;margin-top:12px}
+#themeTab{margin:0 0 10px}
+#themeTab summary{font-weight:700;color:var(--ac)}
+#themeList{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 0 12px}
+#themeList button{display:flex;align-items:center;gap:8px;padding:10px;background:var(--bg);color:var(--tx);border:2px solid var(--bd);border-radius:14px;font-size:15px}
+#themeList button[aria-pressed=true]{border-color:var(--ac);font-weight:800}
+#themeList i{width:26px;height:26px;border-radius:50%;flex:none}
+</style>
+<script id="themes-js">
+(function(){
+// [name, header, light: bg,card,text,muted,accent,soft,border,buttonText, dark: same]
+const T={
+classic:['קלאסי','#082f6e,#1273d6 55%,#082f6e','#eef6ff,#ffffff,#14213a,#6b7c94,#2563eb,#dbeafe,#dbe7f5,#fff','#0b1220,#16213a,#eef2ff,#9db0d0,#60a5fa,#1e3a5f,#26365a,#fff'],
+emerald:['אמרלד־זהב','#073b2e,#0b5d48 70%,#b8913a','#f7f3e8,#fffdf8,#123a30,#6d7b70,#0b5d48,#f3e7c4,#e8ddbd,#fff','#0c1613,#14231e,#f1ecdc,#a3b0a6,#e0bd68,#2a2a18,#2c3f37,#171204'],
+green:['ירוק','#0b3b36,#0f766e','#f6f4ef,#ffffff,#1d2b28,#6f7d78,#0f766e,#e3f1ed,#e7e3da,#fff','#101816,#1a2522,#edf4f1,#9fb2ab,#2dd4bf,#1f3a35,#2a3b36,#06231f'],
+market:['שוק','#f76707,#e8590c 50%,#c2255c','#fff4e6,#ffffff,#3b2314,#8a6a55,#c94708,#ffe3cc,#f5d9c0,#fff','#1b110c,#2a1c14,#fdeee2,#c3a590,#ff922b,#43260f,#4a3222,#2a1200'],
+sea:['ים ואלמוג','#06486a,#0a8fa8 60%,#ff7a59','#eef7fa,#ffffff,#0f2f45,#62798a,#0a6c94,#ffe4dc,#d5e8ef,#fff','#08151d,#11232f,#e8f4f9,#93adba,#4cc3e8,#3a241f,#23404f,#04212d'],
+lilac:['לילך','#3b2483,#7c4dde 60%,#e56ba8','#f6f3fc,#ffffff,#2b2147,#7b7393,#6d46c7,#ece5fb,#e5ddf5,#fff','#140f21,#201934,#f0ecfa,#aca3c6,#b79cff,#33264f,#3a2e5c,#1d0f45'],
+navy:['כחול־זהב','#0a1a44,#1d3b7a 70%,#8a6d25','#f4f6fb,#ffffff,#14213a,#66738c,#1d3b7a,#f5ebcb,#dde3f0,#fff','#0c1426,#152039,#eef2fb,#9aa8c7,#e6c36a,#24304f,#2a3858,#171204'],
+note:['פתק','#2b3a67,#2b3a67','#efe9dc,#fffdf5,#23304f,#6c7590,#2b4acb,#fff3a8,#c9d6ee,#fff','#15171f,#1f222e,#eef0f8,#a3a9bd,#8ea2ff,#3a3520,#343a4f,#0d1233']};
+const KEYS=['bg','card','tx','mut','ac','acs','bd','btn'],root=document.documentElement,mq=matchMedia('(prefers-color-scheme:dark)');
+let cur='classic';try{cur=localStorage.getItem('hs_look')||cur}catch(e){}
+if(!T[cur])cur='classic';
+const tab=document.createElement('details');tab.id='themeTab';tab.innerHTML='<summary>🎨 ערכת נושא</summary><div id="themeList"></div>';
+document.querySelector('.hero').after(tab);
+function apply(){
+  const dark=root.dataset.theme?root.dataset.theme==='dark':mq.matches;
+  T[cur][dark?3:2].split(',').forEach((v,i)=>root.style.setProperty('--'+KEYS[i],v));
+  root.style.setProperty('--hero','linear-gradient(135deg,'+T[cur][1]+')');
+  [...tab.lastChild.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cur));
+}
+for(const k in T){const b=document.createElement('button');b.type='button';b.dataset.k=k;const dot=document.createElement('i');dot.style.background='linear-gradient(135deg,'+T[k][1]+')';b.append(dot,T[k][0]);
+  b.onclick=()=>{cur=k;try{localStorage.setItem('hs_look',k)}catch(e){}apply()};tab.lastChild.append(b)}
+new MutationObserver(apply).observe(root,{attributes:true,attributeFilter:['data-theme']});
+mq.addEventListener('change',apply);apply();
+})();
+</script>
 </body>
 </html>
